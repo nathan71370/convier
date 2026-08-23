@@ -149,6 +149,21 @@ export function Chat({
   const [error, setError] = useState<string | null>(null);
   const versionRef = useRef(initial.version);
   const formRef = useRef<HTMLFormElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  /** Whether to follow new messages down. Starts true so a fresh view opens on
+   * the latest, and goes false as soon as someone scrolls up to read. */
+  const followRef = useRef(true);
+
+  const nearBottom = () => {
+    const list = listRef.current;
+    if (!list) return true;
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  };
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (list && followRef.current) list.scrollTop = list.scrollHeight;
+  }, [conversation]);
 
   const refresh = useCallback(async () => {
     try {
@@ -159,6 +174,9 @@ export function Chat({
       // 204 is the common case: nothing changed, so nothing re-renders.
       if (response.status === 204 || !response.ok) return;
       const next = (await response.json()) as Conversation;
+      // Decided before the list changes: scrolling someone back down while
+      // they are reading older messages is worse than missing the newest.
+      followRef.current = nearBottom();
       versionRef.current = next.version;
       setConversation(next);
     } catch {
@@ -205,7 +223,11 @@ export function Chat({
     }
     setError(null);
     formRef.current?.reset();
+    // Your own message always pulls the view down: you just wrote it.
     await refresh();
+    followRef.current = true;
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
   }
 
   return (
@@ -216,7 +238,13 @@ export function Chat({
           heure vous arrivez.
         </p>
       ) : (
-        <ul className="space-y-5">
+        <ul
+          ref={listRef}
+          onScroll={() => {
+            followRef.current = nearBottom();
+          }}
+          className="max-h-96 space-y-5 overflow-y-auto pr-1 sm:max-h-[30rem]"
+        >
           {conversation.messages.map((message) => (
             <Message
               key={message.id}
