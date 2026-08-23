@@ -127,6 +127,47 @@ export const rsvps = sqliteTable(
   ],
 );
 
+export const messages = sqliteTable(
+  "messages",
+  {
+    id: text("id").primaryKey(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: integer("created_at")
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index("messages_event_idx").on(table.eventId, table.createdAt)],
+);
+
+export const messageReactions = sqliteTable(
+  "message_reactions",
+  {
+    id: text("id").primaryKey(),
+    messageId: text("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    emoji: text("emoji").notNull(),
+    createdAt: integer("created_at")
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    // What makes toggling idempotent: reacting twice cannot create two rows.
+    unique("message_reactions_unique").on(table.messageId, table.userId, table.emoji),
+    index("message_reactions_message_idx").on(table.messageId),
+  ],
+);
+
+export type MessageRow = typeof messages.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type RsvpRow = typeof rsvps.$inferSelect;

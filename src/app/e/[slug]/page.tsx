@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarActions } from "@/components/CalendarActions";
+import { Chat } from "@/components/Chat";
 import { GuestList } from "@/components/GuestList";
 import { RsvpForm } from "@/components/RsvpForm";
 import { countdown, formatRange, zoneLabel } from "@/lib/datetime";
 import { getEventBySlug, hostName, listRsvps } from "@/lib/events";
+import { loadConversation } from "@/lib/messages";
 import { findMine, rsvpClosed, tally } from "@/lib/rsvp";
 import { requestTime } from "@/lib/clock";
 import { requireUser } from "@/lib/session";
@@ -42,10 +44,11 @@ export default async function EventPage({ params }: Props) {
   // stranger with a leaked link should not read.
   const user = await requireUser(`/e/${slug}`);
 
-  const [guests, host, origin] = await Promise.all([
+  const [guests, host, origin, conversation] = await Promise.all([
     listRsvps(event.id),
     hostName(event),
     getOrigin(),
+    loadConversation(event.id, user.id),
   ]);
 
   const counts = tally(guests);
@@ -190,6 +193,11 @@ export default async function EventPage({ params }: Props) {
           <GuestList guests={guests} counts={counts} mineId={mine?.id} />
         </section>
       </div>
+
+      <section className="animate-rise mt-16" style={{ animationDelay: "240ms" }}>
+        <h2 className="eyebrow mb-5">La conversation</h2>
+        <Chat slug={event.slug} initial={conversation} canModerate={isHost} />
+      </section>
 
       <p className="text-ink-faint mt-16 text-sm">
         <Link href="/" className="hover:text-vermilion underline underline-offset-4">

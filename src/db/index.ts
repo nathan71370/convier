@@ -142,6 +142,32 @@ export function ready(): Promise<void> {
       }
     }
 
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS messages (
+        id TEXT PRIMARY KEY,
+        event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
+      )
+    `);
+    await client.execute(
+      `CREATE INDEX IF NOT EXISTS messages_event_idx ON messages (event_id, created_at)`,
+    );
+    await client.execute(`
+      CREATE TABLE IF NOT EXISTS message_reactions (
+        id TEXT PRIMARY KEY,
+        message_id TEXT NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        emoji TEXT NOT NULL,
+        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+        UNIQUE (message_id, user_id, emoji)
+      )
+    `);
+    await client.execute(
+      `CREATE INDEX IF NOT EXISTS message_reactions_message_idx ON message_reactions (message_id)`,
+    );
+
     // Accounts replaced the secret admin link, but a database created before
     // them still carries `admin_token NOT NULL UNIQUE`. SQLite can neither drop
     // a column backed by a unique index nor relax NOT NULL, so the table is
