@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { inkFor, initials } from "@/lib/photo";
 
 export function Avatar({
@@ -11,21 +14,29 @@ export function Avatar({
   size?: number;
   ring?: string;
 }) {
+  // Les photos sont servies par limperiam-auth, sur une autre origine, et
+  // seulement à qui présente une session valide. Une session expirée pendant
+  // que la page reste ouverte, ou un service momentanément injoignable, ferait
+  // sinon apparaître une image cassée à la place de chaque visage. On retombe
+  // sur les initiales, qui ne dépendent de rien.
+  const [failed, setFailed] = useState<string | null>(null);
+
   const style = {
     width: size,
     height: size,
     boxShadow: ring ? `0 0 0 2px var(--surface-raised), 0 0 0 3.5px ${ring}` : undefined,
   };
 
-  if (photo) {
+  if (photo && failed !== photo) {
     return (
-      // Data URLs from the guest's own camera roll: next/image would only add
-      // a proxy hop for an image that is already 256px and inlined.
+      // next/image passerait par un proxy de Convier, qui n'a pas le cookie
+      // du navigateur : la route du SSO lui répondrait non connecté.
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={photo}
         alt={name}
         style={style}
+        onError={() => setFailed(photo)}
         className="shrink-0 rounded-full object-cover"
       />
     );

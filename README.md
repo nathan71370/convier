@@ -6,20 +6,22 @@ n'importe quel appareil.
 
 ## Démarrer
 
+Convier délègue la connexion à `limperiam-auth`. En local, il faut donc faire
+tourner le service d'identité à côté (voir son README), puis dans `.env.local` :
+
+```
+AUTH_INTERNAL_URL=http://localhost:3100
+AUTH_PUBLIC_URL=http://auth.localhost:3100
+AUTH_APP_SLUG=convier
+DASHBOARD_URL=http://dashboard.localhost:3200
+```
+
 ```bash
-npm install && npm run dev
+npm install && npx next dev -p 3000
 ```
 
-L'application tourne sur http://localhost:3000 et crée sa base SQLite dans
-`data/local.db` au démarrage. Deux réglages sont nécessaires, dans `.env.local` :
-
-```
-AUTH_SECRET=n-importe-quelle-chaine-en-developpement
-WHITELIST_FILE=./data/whitelist.txt
-```
-
-Sans transport SMTP configuré, le code de connexion s'affiche dans les logs du
-serveur — le parcours complet reste donc utilisable en local.
+Ouvre `http://convier.localhost:3000` — un sous-domaine de `localhost`, pour que
+le cookie de session du service, posé sur `.localhost`, couvre les deux.
 
 ```bash
 npm test        # tests unitaires (node --test)
@@ -29,38 +31,67 @@ npm run lint
 
 ## Comment ça marche
 
-Tout le monde se connecte avec son adresse e-mail et un code à six chiffres :
-pas de mot de passe, et surtout une réponse qui appartient à une personne plutôt
-qu'à un navigateur. C'est ce qui permet de répondre depuis son téléphone et de
-corriger depuis son ordinateur.
+La connexion passe par `limperiam-auth`, le service d'identité partagé du
+domaine : un seul login pour Convier, le dashboard et les autres applications.
+Une réponse appartient à une personne, pas à un navigateur — on répond depuis
+son téléphone et on corrige depuis son ordinateur.
 
-Le compte porte le prénom et la photo, réutilisés d'un événement à l'autre, et
-donne accès à l'historique des invitations sur `/profil`. Les photos sont
-recadrées en vignette 256×256 dans le navigateur avant l'envoi et stockées en
-data URL : aucun service de stockage externe n'est requis.
+**L'accès se gère dans l'admin du SSO.** Pour ouvrir Convier à quelqu'un,
+donne à l'un de ses groupes le droit sur l'application `convier`. Avoir ce
+droit suffit pour répondre aux invitations **et** pour en créer.
 
-**La liste blanche ne filtre que la création d'un événement.** N'importe qui
-peut se connecter et répondre ; seules les adresses listées voient le
-formulaire de création, et l'action serveur refuse même si on la rejoue.
+Le pseudo et la photo appartiennent au compte limperiam et se changent sur le
+tableau de bord ; ils apparaissent alors partout. Convier n'en garde qu'une
+copie en cache (`users.pseudo`, `users.avatar_path`), rafraîchie à chaque
+visite et à l'affichage de chaque événement. Elle sert à montrer quelqu'un qui
+aurait quitté l'application plutôt que de le faire disparaître d'une liste.
 
-## Liste blanche
+Les photos sont servies par le SSO lui-même, sur sa propre origine, à toute
+personne connectée. Si une image ne peut pas se charger — session expirée,
+service momentanément injoignable — l'avatar retombe sur les initiales.
 
-`WHITELIST_FILE` désigne un fichier partagé entre plusieurs applications :
+Quatre états sont distingués, et deux ne doivent jamais être confondus :
+**sans session**, on est renvoyé vers la connexion ; **service injoignable**,
+on reçoit un message clair (et 503 sur les routes d'API), jamais une
+redirection vers une page de login qui ne répondrait pas.
 
+## Bascule sur limperiam-auth
+
+L'ordre compte : Convier ne peut afficher des photos que le service ne sert
+pas encore.
+
+**1.** Redéployer `limperiam-auth` puis `home-dashboard`. Le premier sait
+désormais stocker et servir les photos de profil, le second les faire changer.
+
+**2.** Dans l'admin du SSO, ajouter l'application `convier` au catalogue et
+l'ouvrir aux groupes concernés. Sans ce droit, tout le monde — sauf les
+administrateurs — verra « Convier ne t'est pas encore ouvert ».
+
+**3.** Dans le Stack Komodo de Convier, retirer `AUTH_SECRET`,
+`WHITELIST_HOST_FILE` et les variables `SMTP_*`, devenus inutiles, puis
+redéployer.
+
+**4.** Remonter les photos que Convier stockait lui-même vers le service. Le
+script lit les anciennes colonnes, qui restent dans la base après la bascule :
+
+```bash
+docker exec <convier> node scripts/export-photos.mjs > /tmp/photos.json
+docker cp /tmp/photos.json <limperiam-auth>:/tmp/photos.json
+docker exec <limperiam-auth> node --import ./tests/register-ts.mjs scripts/import-avatars.ts /tmp/photos.json
+docker exec <limperiam-auth> rm /tmp/photos.json && rm /tmp/photos.json
 ```
-# les amis
-camille@exemple.fr, lea@exemple.fr
-mehdi@exemple.fr
-```
 
-Virgules, points-virgules et retours à la ligne se mélangent librement, les
-lignes commençant par `#` sont ignorées, et la casse n'a pas d'importance. Le
-fichier est relu dès que sa date de modification change : ajouter une adresse
-ne demande pas de redéploiement.
+Les comptes sont appariés **par adresse e-mail**, et l'import laisse intact un
+compte qui a déjà une photo. Supprime le fichier ensuite : il contient des
+visages.
 
-Fichier absent, illisible, ou variable non définie : **personne** ne peut créer
-d'événement et l'erreur est journalisée. L'application continue de fonctionner
-normalement pour tout le reste.
+Chaque compte existant est rattaché à son identité SSO à sa première
+connexion, par son adresse : réponses, messages et événements organisés
+restent les siens. Ceux qui ne se sont pas encore reconnectés gardent le
+prénom qu'ils avaient donné.
+
+Les tables `sessions` et `login_codes` de l'ancienne connexion restent dans la
+base, inertes. Elles ne sont plus créées sur une base neuve.
 
 ## Migration depuis la version sans comptes
 
@@ -196,18 +227,15 @@ passe à compose via `--env-file` :
 
 ```
 CONVIER_HOST=convier.limperiam.com
-AUTH_SECRET=<openssl rand -hex 32>
-WHITELIST_HOST_FILE=/srv/limperiam/whitelist.txt
-SMTP_HOST=...
 IMMICH_URL=...
 IMMICH_API_KEY=...
 ```
 
-`WHITELIST_HOST_FILE` est le chemin **sur le serveur**, obligatoirement absolu
-et hors du dépôt : Komodo reclone le dépôt à chaque déploiement, un chemin
-relatif y serait donc écrasé. Le fichier doit exister avant le premier
-déploiement — Docker crée un répertoire à la place d'un fichier absent, et
-l'application ne verrait alors jamais aucune adresse autorisée.
+Les variables du SSO ont des valeurs par défaut qui correspondent à la
+production (`http://limperiam-auth:3000` en interne, `https://auth.limperiam.com`
+en public, slug `convier`) : rien à poser tant que tu ne changes pas ces noms.
+Le service `limperiam-auth` doit être sur le même réseau Docker `traefik`, que
+Convier rejoint déjà.
 
 Ce nom d'hôte alimente à la fois la règle de routage Traefik et `SITE_URL`,
 l'origine publique utilisée pour les liens montrés à l'organisateur et pour
@@ -251,9 +279,10 @@ pas.
 | `DATABASE_URL` | `file:./data/local.db` par défaut, ou `libsql://…` en production |
 | `DATABASE_AUTH_TOKEN` | jeton Turso, en production uniquement |
 | `SITE_URL` | origine publique utilisée dans les liens partagés et le `.ics` ; déduite des en-têtes de la requête si absente |
-| `AUTH_SECRET` | **obligatoire** — sel des codes de connexion (`openssl rand -hex 32`) |
-| `WHITELIST_FILE` | fichier des adresses autorisées à créer un événement |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | envoi des codes ; absentes, le code est journalisé |
+| `AUTH_INTERNAL_URL` | adresse par laquelle le **serveur** joint limperiam-auth (`http://limperiam-auth:3000`, réseau Docker) |
+| `AUTH_PUBLIC_URL` | adresse publique du SSO, pour la connexion et les photos (`https://auth.limperiam.com`) |
+| `AUTH_APP_SLUG` | slug de l'application dans l'admin du SSO (`convier`) |
+| `DASHBOARD_URL` | où l'on change son pseudo et sa photo (`https://dashboard.limperiam.com`) |
 | `IMMICH_URL`, `IMMICH_API_KEY` | albums photo partagés ; absentes, la fonctionnalité est masquée |
 
 Volontairement pas préfixée `NEXT_PUBLIC_` : ces variables-là sont figées à la

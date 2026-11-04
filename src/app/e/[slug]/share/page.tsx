@@ -2,7 +2,8 @@ import Link from "next/link";
 import { CopyField } from "@/components/CopyField";
 import { formatRange } from "@/lib/datetime";
 import { requireOwnedEvent } from "@/lib/events";
-import { requireUser } from "@/lib/session";
+import { AuthProblem } from "@/components/AuthProblem";
+import { pageAuth } from "@/lib/session";
 import { getOrigin } from "@/lib/origin";
 
 export const metadata = { robots: { index: false } };
@@ -13,7 +14,11 @@ export default async function SharePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const user = await requireUser(`/e/${slug}/share`);
+  const auth = await pageAuth(`/e/${slug}/share`);
+  if (auth.status !== "ok") {
+    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+  }
+  const user = auth.user;
   const [event, origin] = await Promise.all([
     requireOwnedEvent(slug, user.id),
     getOrigin(),

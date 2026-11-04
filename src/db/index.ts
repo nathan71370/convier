@@ -67,41 +67,13 @@ export function ready(): Promise<void> {
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
         email TEXT NOT NULL UNIQUE,
-        name TEXT,
-        photo TEXT,
+        auth_user_id INTEGER,
+        pseudo TEXT,
+        avatar_path TEXT,
         created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
         last_seen_at INTEGER
       )
     `);
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS login_codes (
-        id TEXT PRIMARY KEY,
-        email TEXT NOT NULL,
-        code_hash TEXT NOT NULL,
-        ip TEXT,
-        expires_at INTEGER NOT NULL,
-        attempts INTEGER NOT NULL DEFAULT 0,
-        consumed_at INTEGER,
-        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000)
-      )
-    `);
-    await client.execute(
-      `CREATE INDEX IF NOT EXISTS login_codes_email_idx ON login_codes (email)`,
-    );
-    await client.execute(
-      `CREATE INDEX IF NOT EXISTS login_codes_created_idx ON login_codes (created_at)`,
-    );
-    await client.execute(`
-      CREATE TABLE IF NOT EXISTS sessions (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
-        expires_at INTEGER NOT NULL
-      )
-    `);
-    await client.execute(
-      `CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id)`,
-    );
     await client.execute(`
       CREATE TABLE IF NOT EXISTS rsvps (
         id TEXT PRIMARY KEY,
@@ -133,6 +105,9 @@ export function ready(): Promise<void> {
       ["guests", "email", "TEXT"],
       ["guests", "migrated_at", "INTEGER"],
       ["rsvps", "host_edited_at", "INTEGER"],
+      ["users", "auth_user_id", "INTEGER"],
+      ["users", "pseudo", "TEXT"],
+      ["users", "avatar_path", "TEXT"],
     ] as const) {
       try {
         await client.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
@@ -209,6 +184,26 @@ export function ready(): Promise<void> {
       await client.execute(`PRAGMA foreign_keys=ON`);
       console.info("[migration] table events reconstruite sans admin_token");
     }
+
+    // Les comptes de l'époque où Convier gérait ses propres connexions portent
+    // leur prénom dans l'ancienne colonne `name`. Sans ce report, ils
+    // s'afficheraient « Sans nom » dans chaque liste jusqu'à leur première
+    // connexion par le SSO — qui remplacera de toute façon ce cache par leur
+    // pseudo. Idempotent : ne touche que les pseudos encore vides.
+    const userColumns = await client.execute(`PRAGMA table_info(users)`);
+    if (userColumns.rows.some((row) => String(row.name) === "name")) {
+      await client.execute(
+        `UPDATE users SET pseudo = name WHERE pseudo IS NULL AND name IS NOT NULL`,
+      );
+    }
+
+    // Un compte ne peut être lié qu'à une identité du SSO. Index et non
+    // contrainte de table : la colonne est ajoutée après coup sur une base
+    // existante, où SQLite n'accepte pas d'ajouter un UNIQUE inline.
+    await client.execute(
+      `CREATE UNIQUE INDEX IF NOT EXISTS users_auth_user_id ON users (auth_user_id)
+       WHERE auth_user_id IS NOT NULL`,
+    );
 
     // Idempotent: promotes any legacy guest row that has since been given an
     // address, so filling emails in the database and restarting is enough.

@@ -1,54 +1,30 @@
 import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text, unique } from "drizzle-orm/sqlite-core";
 
+/**
+ * Miroir local des comptes du SSO.
+ *
+ * Il n'existe que pour donner aux réponses, aux messages et aux événements une
+ * clé étrangère stable. L'identité — pseudo et photo — appartient à
+ * limperiam-auth ; `pseudo` et `avatarPath` n'en sont qu'un cache, rafraîchi
+ * à chaque visite et par `syncMembers`. Les garder permet d'afficher
+ * quelqu'un qui a quitté l'application plutôt que de le faire disparaître
+ * d'une liste d'invités.
+ */
 export const users = sqliteTable("users", {
   id: text("id").primaryKey(),
-  /** Always stored lowercased: it is the identity key. */
+  /** Always stored lowercased. Sert à rattacher les comptes d'avant le SSO. */
   email: text("email").notNull().unique(),
-  name: text("name"),
-  photo: text("photo"),
+  /** Identifiant du compte dans limperiam-auth : la clé qui fait foi. */
+  authUserId: integer("auth_user_id").unique(),
+  pseudo: text("pseudo"),
+  /** Chemin relatif servi par le SSO, jamais une image stockée ici. */
+  avatarPath: text("avatar_path"),
   createdAt: integer("created_at")
     .notNull()
     .default(sql`(unixepoch() * 1000)`),
   lastSeenAt: integer("last_seen_at"),
 });
-
-export const loginCodes = sqliteTable(
-  "login_codes",
-  {
-    id: text("id").primaryKey(),
-    email: text("email").notNull(),
-    /** SHA-256 of the code peppered with AUTH_SECRET. Never the code itself. */
-    codeHash: text("code_hash").notNull(),
-    ip: text("ip"),
-    expiresAt: integer("expires_at").notNull(),
-    attempts: integer("attempts").notNull().default(0),
-    consumedAt: integer("consumed_at"),
-    createdAt: integer("created_at")
-      .notNull()
-      .default(sql`(unixepoch() * 1000)`),
-  },
-  (table) => [
-    index("login_codes_email_idx").on(table.email),
-    index("login_codes_created_idx").on(table.createdAt),
-  ],
-);
-
-export const sessions = sqliteTable(
-  "sessions",
-  {
-    /** The id is the secret the cookie carries, so it is never derived. */
-    id: text("id").primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: integer("created_at")
-      .notNull()
-      .default(sql`(unixepoch() * 1000)`),
-    expiresAt: integer("expires_at").notNull(),
-  },
-  (table) => [index("sessions_user_idx").on(table.userId)],
-);
 
 export const events = sqliteTable("events", {
   id: text("id").primaryKey(),
@@ -171,8 +147,6 @@ export type MessageRow = typeof messages.$inferSelect;
 export type EventRow = typeof events.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type RsvpRow = typeof rsvps.$inferSelect;
-export type SessionRow = typeof sessions.$inferSelect;
-export type LoginCodeRow = typeof loginCodes.$inferSelect;
 export type RsvpStatus = RsvpRow["status"];
 
 /** Legacy cookie-identified answers. Kept as an archive; never read by the app

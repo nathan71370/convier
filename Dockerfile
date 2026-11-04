@@ -4,6 +4,13 @@
 # bindings per platform, and the glibc builds are the well-trodden path.
 FROM node:24-slim AS deps
 WORKDIR /app
+# limperiam-auth-client s'installe depuis GitHub (`github:` dans package.json),
+# et node:24-slim n'embarque pas git : sans lui, `npm ci` échoue à résoudre la
+# dépendance avant même d'atteindre son script `prepare`. Seule cette étape en
+# a besoin — l'image finale ne contient que le bundle standalone.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
@@ -28,6 +35,8 @@ ENV NODE_ENV=production \
 COPY --from=build /app/public ./public
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+# Pour la remontée unique des photos vers limperiam-auth (voir README).
+COPY --from=build /app/scripts ./scripts
 
 # The SQLite file lives here; mount a volume on it or the guest list dies with
 # the container.

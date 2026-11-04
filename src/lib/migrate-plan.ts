@@ -1,5 +1,5 @@
 import type { RsvpStatus } from "../db/schema";
-import { normalizeEmail } from "./whitelist.ts";
+import { normalizeEmail } from "./email.ts";
 
 export type LegacyGuest = {
   id: string;

@@ -10,7 +10,9 @@ import { getEventBySlug, hostName, listRsvps } from "@/lib/events";
 import { loadConversation } from "@/lib/messages";
 import { findMine, rsvpClosed, tally } from "@/lib/rsvp";
 import { requestTime } from "@/lib/clock";
-import { requireUser } from "@/lib/session";
+import { AuthProblem } from "@/components/AuthProblem";
+import { appSlug, pageAuth, sessionToken } from "@/lib/session";
+import { syncMembers } from "@/lib/accounts";
 import { getOrigin } from "@/lib/origin";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -42,7 +44,17 @@ export default async function EventPage({ params }: Props) {
 
   // Every page needs a session: the guest list is exactly the sort of thing a
   // stranger with a leaked link should not read.
-  const user = await requireUser(`/e/${slug}`);
+  const auth = await pageAuth(`/e/${slug}`);
+  if (auth.status !== "ok") {
+    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+  }
+  const user = auth.user;
+
+  // Avant de lire la liste : le cache local des pseudos et des photos se
+  // remet à jour depuis le SSO, pour qu'un visage changé sur le dashboard se
+  // voie ici tout de suite. Une panne du service n'empêche rien — la liste
+  // s'affiche alors avec le dernier état connu.
+  await syncMembers(await sessionToken(), appSlug());
 
   const [guests, host, origin, conversation] = await Promise.all([
     listRsvps(event.id),
@@ -183,7 +195,7 @@ export default async function EventPage({ params }: Props) {
                   ? "Tu peux changer ta réponse autant de fois que tu veux."
                   : "Trente secondes, et tu retrouveras ta réponse partout."}
               </p>
-              <RsvpForm slug={event.slug} mine={mine} profile={user} />
+              <RsvpForm slug={event.slug} mine={mine} />
             </>
           )}
         </section>

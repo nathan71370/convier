@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { createEvent } from "./actions";
 import { EventForm } from "@/components/EventForm";
 import { requestTime } from "@/lib/clock";
-import { requireUser } from "@/lib/session";
+import { AuthProblem } from "@/components/AuthProblem";
+import { pageAuth } from "@/lib/session";
 import { immichConfigured, readImmichConfig } from "@/lib/immich";
-import { canCreateEvents } from "@/lib/whitelist";
 import { defaultStartLocal } from "@/lib/zoned";
 
 const STEPS = [
@@ -19,8 +18,10 @@ export default async function HomePage({
   searchParams: Promise<{ deleted?: string }>;
 }) {
   const { deleted } = await searchParams;
-  const user = await requireUser("/");
-  const mayCreate = canCreateEvents(user.email);
+  const auth = await pageAuth("/");
+  if (auth.status !== "ok") {
+    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+  }
 
   // Rendered in the server's zone; the browser swaps in its own on mount and
   // posts it back, so the hour the host sees is the hour that gets stored.
@@ -88,8 +89,7 @@ export default async function HomePage({
           className="card animate-rise p-7 sm:p-9"
           style={{ animationDelay: "160ms" }}
         >
-          {mayCreate ? (
-            <EventForm
+          <EventForm
               action={createEvent}
               submitLabel="Créer l'événement"
               initial={initial}
@@ -97,25 +97,6 @@ export default async function HomePage({
               detectTimezone
               offerAlbum={immichConfigured(readImmichConfig())}
             />
-          ) : (
-            <div className="space-y-4">
-              <p className="eyebrow">Création réservée</p>
-              <h2 className="font-title text-2xl leading-snug">
-                Ton compte n&apos;organise pas encore
-              </h2>
-              <p className="text-ink-soft text-pretty">
-                Créer un événement demande une autorisation. Tu peux répondre à
-                toutes les invitations qu&apos;on t&apos;envoie, et retrouver tes
-                réponses sur ton profil.
-              </p>
-              <p className="text-ink-faint text-sm">
-                Adresse du compte : <span className="font-mono">{user.email}</span>
-              </p>
-              <Link href="/profil" className="btn-quiet">
-                Voir mon profil
-              </Link>
-            </div>
-          )}
         </div>
       </section>
     </div>

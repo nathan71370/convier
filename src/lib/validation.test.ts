@@ -73,15 +73,15 @@ describe("eventInputSchema", () => {
 });
 
 describe("rsvpInputSchema", () => {
-  const valid = { name: "Camille", status: "yes", plusOnes: 2, message: null, photo: null };
+  const valid = { status: "yes", plusOnes: 2, message: null };
 
-  test("accepts a name and a status", () => {
+  test("accepts a status alone", () => {
     assert.equal(rsvpInputSchema.safeParse(valid).success, true);
   });
 
-  test("requires a name and a known status", () => {
-    assert.equal(rsvpInputSchema.safeParse({ ...valid, name: " " }).success, false);
+  test("requires a known status", () => {
     assert.equal(rsvpInputSchema.safeParse({ ...valid, status: "peut-etre" }).success, false);
+    assert.equal(rsvpInputSchema.safeParse({ ...valid, status: "" }).success, false);
   });
 
   test("clamps a nonsensical companion count back to zero", () => {
@@ -90,24 +90,16 @@ describe("rsvpInputSchema", () => {
     assert.equal(rsvpInputSchema.safeParse({ ...valid, plusOnes: "3" }).data?.plusOnes, 3);
   });
 
-  test("accepts a base64 image data URL", () => {
-    const photo = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
-    assert.equal(rsvpInputSchema.safeParse({ ...valid, photo }).data?.photo, photo);
-  });
-
-  test("drops anything that is not an inline image", () => {
-    for (const photo of [
-      "https://evil.test/tracker.gif",
-      "data:text/html;base64,PHNjcmlwdD4=",
-      "javascript:alert(1)",
-    ]) {
-      assert.equal(rsvpInputSchema.safeParse({ ...valid, photo }).data?.photo, null);
-    }
-  });
-
-  test("drops an oversized photo instead of storing it", () => {
-    const photo = `data:image/jpeg;base64,${"A".repeat(200_001)}`;
-    assert.equal(rsvpInputSchema.safeParse({ ...valid, photo }).data?.photo, null);
+  // L'identité vient du SSO : un formulaire qui renverrait encore un prénom
+  // ou une photo ne doit rien pouvoir écrire par ce chemin.
+  test("ignores any name or photo a stale form still sends", () => {
+    const parsed = rsvpInputSchema.safeParse({
+      ...valid,
+      name: "Usurpateur",
+      photo: "data:image/jpeg;base64,/9j/4AAQ",
+    });
+    assert.equal(parsed.success, true);
+    assert.deepEqual(Object.keys(parsed.data ?? {}).sort(), ["message", "plusOnes", "status"]);
   });
 });
 

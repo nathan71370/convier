@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { avatarUrl } from "limperiam-auth-client";
 import { db, ready } from "@/db";
 import { type EventRow, events, rsvps, users } from "@/db/schema";
 import type { RsvpView } from "./rsvp";
@@ -26,8 +27,8 @@ export async function listRsvps(eventId: string): Promise<RsvpView[]> {
     .select({
       id: rsvps.id,
       userId: rsvps.userId,
-      name: users.name,
-      photo: users.photo,
+      name: users.pseudo,
+      avatarPath: users.avatarPath,
       status: rsvps.status,
       plusOnes: rsvps.plusOnes,
       message: rsvps.message,
@@ -38,14 +39,20 @@ export async function listRsvps(eventId: string): Promise<RsvpView[]> {
     .where(eq(rsvps.eventId, eventId))
     .orderBy(asc(rsvps.createdAt));
 
-  return rows.map((row) => ({ ...row, name: row.name ?? "Sans nom" }));
+  // Résolue ici, côté serveur : `avatarUrl` lit AUTH_PUBLIC_URL, et l'image
+  // est servie par le SSO, pas par Convier.
+  return rows.map(({ avatarPath, ...row }) => ({
+    ...row,
+    name: row.name ?? "Sans nom",
+    photo: avatarUrl(avatarPath),
+  }));
 }
 
 export async function hostName(event: EventRow): Promise<string | null> {
   if (!event.hostUserId) return null;
   await ready();
   const [row] = await db
-    .select({ name: users.name })
+    .select({ name: users.pseudo })
     .from(users)
     .where(eq(users.id, event.hostUserId))
     .limit(1);

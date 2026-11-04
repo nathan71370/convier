@@ -21,25 +21,25 @@ export async function promoteLegacyGuests(): Promise<void> {
   const idByEmail = new Map<string, string>();
 
   for (const profile of plan.users) {
+    // Le prénom d'avant ne sert que de cache provisoire : la première visite
+    // de la personne le remplacera par son pseudo du SSO. Les photos, elles,
+    // ne sont pas recopiées ici — elles montent vers le SSO par
+    // `scripts/export-photos.mjs`, puisque c'est lui qui les sert désormais.
     await db
       .insert(users)
-      .values({ id: newId(), email: profile.email, name: profile.name, photo: profile.photo })
+      .values({ id: newId(), email: profile.email, pseudo: profile.name })
       .onConflictDoNothing({ target: users.email });
 
     const [row] = await db
-      .select({ id: users.id, name: users.name, photo: users.photo })
+      .select({ id: users.id, pseudo: users.pseudo })
       .from(users)
       .where(eq(users.email, profile.email))
       .limit(1);
     if (!row) continue;
     idByEmail.set(profile.email, row.id);
 
-    // Only fill gaps: an account that already has a name chose it deliberately.
-    const fill: { name?: string; photo?: string } = {};
-    if (!row.name && profile.name) fill.name = profile.name;
-    if (!row.photo && profile.photo) fill.photo = profile.photo;
-    if (Object.keys(fill).length > 0) {
-      await db.update(users).set(fill).where(eq(users.id, row.id));
+    if (!row.pseudo && profile.name) {
+      await db.update(users).set({ pseudo: profile.name }).where(eq(users.id, row.id));
     }
   }
 

@@ -4,7 +4,6 @@ import { useActionState, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { type FormState, submitRsvp, withdrawRsvp } from "@/app/actions";
 import { FieldError, Label } from "./Field";
-import { PhotoPicker } from "./PhotoPicker";
 import type { RsvpStatus } from "@/db/schema";
 import { MAX_PLUS_ONES } from "@/lib/validation";
 
@@ -20,8 +19,6 @@ type Mine = {
   message: string | null;
 } | null;
 
-/** Identity comes from the account, so a returning guest types nothing. */
-type Profile = { name: string | null; photo: string | null };
 
 function Submit({ existing }: { existing: boolean }) {
   const { pending } = useFormStatus();
@@ -35,17 +32,14 @@ function Submit({ existing }: { existing: boolean }) {
 export function RsvpForm({
   slug,
   mine,
-  profile,
 }: {
   slug: string;
   mine: Mine;
-  profile: Profile;
 }) {
   const [state, formAction] = useActionState<FormState, FormData>(submitRsvp, {});
   const id = useId();
   const errors = state.errors ?? {};
 
-  const [name, setName] = useState(profile.name ?? "");
   const [status, setStatus] = useState<RsvpStatus | null>(mine?.status ?? null);
   const [plusOnes, setPlusOnes] = useState(mine?.plusOnes ?? 0);
 
@@ -93,32 +87,6 @@ export function RsvpForm({
         </div>
         <FieldError message={errors.status} />
       </fieldset>
-
-      <div className="grid gap-6">
-        <div>
-          <Label htmlFor={`${id}-name`}>Ton prénom</Label>
-          <input
-            id={`${id}-name`}
-            name="name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-            maxLength={60}
-            autoComplete="given-name"
-            placeholder="Camille"
-            className="field mt-1 text-lg"
-          />
-          <FieldError message={errors.name} />
-        </div>
-
-        <div>
-          <span className="eyebrow">Ta photo</span>
-          <div className="mt-2">
-            <PhotoPicker name={name} initialPhoto={profile.photo} />
-          </div>
-          <FieldError message={errors.photo} />
-        </div>
-      </div>
 
       {status === "yes" ? (
         <div className="animate-rise">

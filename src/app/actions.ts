@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, ready } from "@/db";
 import { events, rsvps } from "@/db/schema";
-import { fillProfileGaps } from "@/lib/auth-store";
 import { getEventBySlug, requireOwnedEvent } from "@/lib/events";
 import { newId, slugify } from "@/lib/ids";
 import { createSharedAlbum, immichConfigured, readImmichConfig } from "@/lib/immich";
@@ -17,7 +16,6 @@ import {
   guestRsvpSchema,
   rsvpInputSchema,
 } from "@/lib/validation";
-import { canCreateEvents } from "@/lib/whitelist";
 import { zonedToEpoch } from "@/lib/zoned";
 
 export type FormState = { errors?: Record<string, string>; ok?: boolean };
@@ -62,13 +60,9 @@ export async function createEvent(
   _prev: FormState,
   form: FormData,
 ): Promise<FormState> {
+  // Avoir accès à Convier suffit pour organiser : le droit est porté par le
+  // SSO, et `requireUser` refuse quiconque ne l'a pas.
   const user = await requireUser("/");
-
-  // Checked here and not only in the page: hiding the form is a convenience,
-  // this is the check that holds when the action is replayed directly.
-  if (!canCreateEvents(user.email)) {
-    return { errors: { form: "Ton adresse n'est pas autorisée à créer un événement." } };
-  }
 
   const parsed = eventInputSchema.safeParse(eventFieldsFrom(form, "Europe/Paris"));
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
@@ -159,24 +153,18 @@ export async function submitRsvp(
   }
 
   const parsed = rsvpInputSchema.safeParse({
-    name: text(form, "name"),
     status: text(form, "status"),
     plusOnes: text(form, "plusOnes") || 0,
     message: optional(form, "message"),
-    photo: optional(form, "photo"),
   });
 
   if (!parsed.success) return { errors: fieldErrors(parsed.error) };
 
   const now = Date.now();
-  const { name, status, plusOnes, message, photo } = parsed.data;
+  const { status, plusOnes, message } = parsed.data;
   // "no" carries no head count: keep the data honest rather than trusting the
   // form to have hidden the field.
   const heads = status === "yes" ? plusOnes : 0;
-
-  // Identity lives on the account, so answering also seeds an empty profile —
-  // which is what makes the second invitation ask for nothing.
-  await fillProfileGaps(user, name, photo);
 
   await db
     .insert(rsvps)

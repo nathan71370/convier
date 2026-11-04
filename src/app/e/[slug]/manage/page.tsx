@@ -5,7 +5,8 @@ import { CopyField } from "@/components/CopyField";
 import { GuestAdminList } from "@/components/GuestAdminList";
 import { EventForm } from "@/components/EventForm";
 import { listRsvps, requireOwnedEvent } from "@/lib/events";
-import { requireUser } from "@/lib/session";
+import { AuthProblem } from "@/components/AuthProblem";
+import { pageAuth } from "@/lib/session";
 import { tally } from "@/lib/rsvp";
 import { immichConfigured, readImmichConfig } from "@/lib/immich";
 import { getOrigin } from "@/lib/origin";
@@ -19,7 +20,11 @@ export default async function ManagePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const user = await requireUser(`/e/${slug}/manage`);
+  const auth = await pageAuth(`/e/${slug}/manage`);
+  if (auth.status !== "ok") {
+    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+  }
+  const user = auth.user;
   const [event, origin] = await Promise.all([
     requireOwnedEvent(slug, user.id),
     getOrigin(),

@@ -1,13 +1,17 @@
 import { getEventBySlug } from "@/lib/events";
 import { loadConversation } from "@/lib/messages";
-import { currentUser } from "@/lib/session";
+import { getAuthState } from "@/lib/session";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
-  const user = await currentUser();
-  if (!user) return new Response("Connexion requise", { status: 401 });
+  // Distinct statuses: the polling client keeps its last state on a 503,
+  // whereas a 401 means the session is really gone.
+  const auth = await getAuthState();
+  if (auth.status === "unavailable") return new Response("Service d'identité indisponible", { status: 503 });
+  if (auth.status !== "ok") return new Response("Connexion requise", { status: 401 });
+  const user = auth.user;
 
   const { slug } = await params;
   const event = await getEventBySlug(slug);

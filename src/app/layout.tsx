@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Karla } from "next/font/google";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
-import { currentUser } from "@/lib/session";
+import { getAuthState } from "@/lib/session";
 import "./globals.css";
 
 const fraunces = Fraunces({
@@ -27,7 +27,8 @@ export const metadata: Metadata = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const user = await currentUser();
+  // Partagé avec la page par `cache` : un seul appel au SSO par requête.
+  const auth = await getAuthState();
 
   return (
     // The font variables must sit on :root — the theme's --font-title and
@@ -45,19 +46,19 @@ export default async function RootLayout({
               <span className="font-semibold">Convier</span>
             </Link>
 
-            {user ? (
+            {auth.status === "ok" ? (
               <Link
                 href="/profil"
                 className="hover:text-vermilion inline-flex items-center gap-2 text-sm font-semibold transition-colors"
               >
-                <span className="hidden sm:inline">{user.name ?? "Mon profil"}</span>
-                <Avatar name={user.name ?? user.email} photo={user.photo} size={32} />
+                <span className="hidden sm:inline">{auth.pseudo}</span>
+                <Avatar name={auth.pseudo} photo={auth.avatarSrc} size={32} />
               </Link>
-            ) : (
-              <Link href="/connexion" className="text-sm font-semibold underline underline-offset-4">
+            ) : auth.status === "signedOut" ? (
+              <Link href="/login" className="text-sm font-semibold underline underline-offset-4">
                 Se connecter
               </Link>
-            )}
+            ) : null}
           </header>
 
           <main className="flex-1">{children}</main>

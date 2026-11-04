@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-/** ~200 Ko of base64 — a 256px thumbnail lands well under this. */
-export const MAX_PHOTO_CHARS = 200_000;
 export const MAX_PLUS_ONES = 20;
 
 const optionalText = (max: number) =>
@@ -18,11 +16,6 @@ const timestamp = z.coerce
   .int()
   .refine((value) => Number.isFinite(value) && value > 0, "Date invalide");
 
-export const photoSchema = z
-  .string()
-  .trim()
-  .max(MAX_PHOTO_CHARS, "Photo trop lourde")
-  .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Format d'image non supporté");
 
 export const eventInputSchema = z
   .object({
@@ -44,12 +37,12 @@ export const eventInputSchema = z
     path: ["rsvpDeadline"],
   });
 
+/** Ni prénom ni photo : l'identité vient du SSO, une réponse ne porte que
+ * la présence, les accompagnants et un mot. */
 export const rsvpInputSchema = z.object({
-  name: z.string().trim().min(1, "Indique ton prénom").max(60),
   status: z.enum(["yes", "no", "maybe"], { message: "Choisis une réponse" }),
   plusOnes: z.coerce.number().int().min(0).max(MAX_PLUS_ONES).catch(0),
   message: optionalText(280),
-  photo: photoSchema.nullable().catch(null),
 });
 
 /** What a host may change on someone else's answer: presence and head count.

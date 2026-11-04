@@ -1,4 +1,5 @@
 import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { avatarUrl } from "limperiam-auth-client";
 import { db, ready } from "@/db";
 import { messageReactions, messages, users } from "@/db/schema";
 import {
@@ -37,8 +38,8 @@ export async function loadConversation(
     .select({
       id: messages.id,
       userId: messages.userId,
-      author: users.name,
-      photo: users.photo,
+      author: users.pseudo,
+      avatarPath: users.avatarPath,
       body: messages.body,
       createdAt: messages.createdAt,
     })
@@ -74,7 +75,7 @@ export async function loadConversation(
       id: row.id,
       userId: row.userId,
       author: row.author ?? "Sans nom",
-      photo: row.photo,
+      photo: avatarUrl(row.avatarPath),
       body: row.body,
       createdAt: row.createdAt,
       mine: row.userId === userId,
