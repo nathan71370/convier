@@ -46,7 +46,10 @@ VOLUME ["/app/data"]
 USER node
 EXPOSE 3000
 
+# Une route dédiée, et non `/` : depuis la bascule sur limperiam-auth, `/`
+# redirige vers la connexion du SSO, que le contrôle suivait jusqu'à échouer —
+# conteneur « unhealthy », donc retiré par Traefik, donc 404 pour tout le monde.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health',{redirect:'manual'}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 CMD ["node", "server.js"]
