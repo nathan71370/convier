@@ -1,8 +1,9 @@
-import { eq, inArray } from "drizzle-orm";
-import { fetchMembers } from "limperiam-auth-client";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { fetchDirectory, fetchMembers } from "limperiam-auth-client";
 import { db, ready } from "@/db";
 import { type UserRow, users } from "@/db/schema";
 import { newId } from "./ids";
+import { planLegacyLinks } from "./legacy-link";
 
 type Identity = { pseudo: string; avatarPath: string | null };
 
@@ -95,5 +96,55 @@ export async function syncMembers(token: string | null, app: string): Promise<vo
       .update(users)
       .set({ pseudo: member.pseudo, avatarPath: member.avatarPath })
       .where(eq(users.id, id));
+  }
+}
+
+/**
+ * Rattache d'un coup les comptes nés avant le SSO qui ne se sont pas encore
+ * reconnectés. Sans cela, chacun resterait sous son ancien prénom et sans
+ * photo jusqu'à sa prochaine visite.
+ *
+ * Seul un admin peut lire l'annuaire avec les adresses, qui est le seul lien
+ * avec ces comptes : la fonction ne fait donc rien pour les autres. Et rien
+ * non plus, sans appel au service, une fois tout le monde rattaché — c'est
+ * le cas courant, qui ne doit rien coûter. Une panne du service n'empêche
+ * pas la page de s'afficher.
+ */
+export async function linkLegacyAccounts(token: string | null, isAdmin: boolean): Promise<void> {
+  if (!token || !isAdmin) return;
+
+  await ready();
+  const unlinked = await db
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(isNull(users.authUserId));
+  if (unlinked.length === 0) return;
+
+  let directory;
+  try {
+    directory = await fetchDirectory(token);
+  } catch {
+    return;
+  }
+  if (!directory) return;
+
+  const linked = await db
+    .select({ authUserId: users.authUserId })
+    .from(users)
+    .where(isNotNull(users.authUserId));
+  const taken = new Set(linked.map((row) => row.authUserId as number));
+
+  for (const link of planLegacyLinks(unlinked, directory, taken)) {
+    try {
+      await db
+        .update(users)
+        .set({ authUserId: link.authUserId, pseudo: link.pseudo, avatarPath: link.avatarPath })
+        // Rejoué par une requête concurrente, ne réécrit pas un compte qu'elle
+        // vient de rattacher.
+        .where(and(eq(users.id, link.id), isNull(users.authUserId)));
+    } catch {
+      // La personne s'est rattachée elle-même entre la lecture et l'écriture :
+      // l'index unique refuse le doublon, et son compte est déjà bon.
+    }
   }
 }

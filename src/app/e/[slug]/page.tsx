@@ -12,7 +12,7 @@ import { findMine, rsvpClosed, tally } from "@/lib/rsvp";
 import { requestTime } from "@/lib/clock";
 import { AuthProblem } from "@/components/AuthProblem";
 import { appSlug, pageAuth, sessionToken } from "@/lib/session";
-import { syncMembers } from "@/lib/accounts";
+import { linkLegacyAccounts, syncMembers } from "@/lib/accounts";
 import { getOrigin } from "@/lib/origin";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -54,7 +54,12 @@ export default async function EventPage({ params }: Props) {
   // remet à jour depuis le SSO, pour qu'un visage changé sur le dashboard se
   // voie ici tout de suite. Une panne du service n'empêche rien — la liste
   // s'affiche alors avec le dernier état connu.
-  await syncMembers(await sessionToken(), appSlug());
+  // Quand c'est un admin qui regarde, les comptes d'avant le SSO pas encore
+  // revenus sont d'abord rattachés par leur adresse, pour avoir eux aussi leur
+  // pseudo et leur visage.
+  const token = await sessionToken();
+  await linkLegacyAccounts(token, auth.isAdmin);
+  await syncMembers(token, appSlug());
 
   const [guests, host, origin, conversation] = await Promise.all([
     listRsvps(event.id),
