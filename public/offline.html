@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4ede0">
+  <title>Hors ligne — Convier</title>
+  <style>
+    :root { color-scheme: light dark; --paper: #f4ede0; --ink: #1b1714; --soft: #6b5f52; --accent: #c2452a; }
+    @media (prefers-color-scheme: dark) { :root { --paper: #151210; --ink: #ece2d2; --soft: #a8998a; } }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+      background: var(--paper); color: var(--ink); font: 17px/1.5 Georgia, serif; text-align: center; }
+    .star { color: var(--accent); font-size: 40px; line-height: 1; }
+    h1 { font-size: 26px; font-weight: 600; margin: 16px 0 8px; }
+    p { color: var(--soft); margin: 0 0 24px; font-family: system-ui, sans-serif; font-size: 15px; }
+    button { font: 600 15px system-ui, sans-serif; color: #fff; background: var(--accent);
+      border: 0; border-radius: 999px; padding: 12px 22px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="star" aria-hidden="true">✦</div>
+    <h1>Pas de connexion</h1>
+    <p>Convier a besoin d'internet pour afficher tes invitations à jour.</p>
+    <button type="button" onclick="location.reload()">Réessayer</button>
+  </main>
+</body>
+</html>

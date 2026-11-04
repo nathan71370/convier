@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, Karla } from "next/font/google";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
+import { ServiceWorker } from "@/components/ServiceWorker";
 import { getAuthState } from "@/lib/session";
 import "./globals.css";
 
@@ -22,6 +23,18 @@ export const metadata: Metadata = {
   title: "Convier — invitations entre amis",
   description:
     "Crée un événement, partage un lien. Tes invités répondent en dix secondes, retrouvent leur réponse partout et l'ajoutent à leur calendrier.",
+  // Installée sur iOS : le nom sous l'icône et la barre d'état. Les icônes
+  // viennent des fichiers `src/app/icon.svg` et `src/app/apple-icon.png`.
+  appleWebApp: { capable: true, title: "Convier", statusBarStyle: "default" },
+};
+
+// La barre du navigateur (et de l'app installée) prend la couleur du papier,
+// claire ou sombre selon le thème du téléphone.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4ede0" },
+    { media: "(prefers-color-scheme: dark)", color: "#151210" },
+  ],
 };
 
 export default async function RootLayout({
@@ -35,6 +48,7 @@ export default async function RootLayout({
     // --font-sans resolve them there, not on <body>.
     <html lang="fr" className={`${fraunces.variable} ${karla.variable}`}>
       <body className="antialiased">
+        <ServiceWorker />
         <div className="relative z-10 flex min-h-dvh flex-col">
           <header className="flex items-center justify-between gap-4 px-6 pt-7 pb-2 sm:px-10">
             <Link

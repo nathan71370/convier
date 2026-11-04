@@ -181,6 +181,24 @@ Thunderbird) et un lien Google Agenda. L'`UID` du fichier `.ics` est stable :
 retélécharger après une modification met l'entrée à jour au lieu d'en créer une
 seconde.
 
+## Application installable
+
+Convier s'installe sur l'écran d'accueil : « Installer l'application » dans
+Chrome, ou Partager → « Sur l'écran d'accueil » dans Safari. Le manifest est
+`src/app/manifest.ts`, les icônes sont générées par
+`node scripts/generate-icons.mjs` à partir d'un seul dessin.
+
+Le service worker (`public/sw.js`) est volontairement prudent : il ne met en
+cache que les fichiers de build hashés et les icônes, **jamais une page ni une
+réponse d'API**. Toutes dépendent de la session et changent d'une minute à
+l'autre ; une liste d'invités périmée serait pire qu'une erreur. Sans réseau,
+une page « Pas de connexion » remplace l'écran blanc. Il n'est enregistré
+qu'en production, pour ne pas gêner le rechargement à chaud.
+
+Pour publier une version du service worker qui change ce qu'il met en cache,
+incrémente `CACHE` (`convier-v1` → `v2`) : l'ancien cache est supprimé à
+l'activation.
+
 ## Fuseaux horaires
 
 Les dates sont stockées en instants absolus (millisecondes epoch) et le fuseau
