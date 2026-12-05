@@ -59,10 +59,12 @@ export default async function ManagePage({
         </h1>
         <p className="text-ink-soft mt-2 text-sm">
           <span className="text-yes font-semibold">
-            {counts.heads} attendu{counts.heads > 1 ? "s" : ""}
-          </span>{" "}
-          · {counts.yes} présent{counts.yes > 1 ? "s" : ""} · {counts.maybe} peut-être ·{" "}
-          {counts.no} absent{counts.no > 1 ? "s" : ""}
+            {counts.heads} présent{counts.heads > 1 ? "s" : ""}
+          </span>
+          {counts.heads > counts.yes
+            ? ` (dont ${counts.heads - counts.yes} accompagnant${counts.heads - counts.yes > 1 ? "s" : ""})`
+            : ""}{" "}
+          · {counts.maybe} peut-être · {counts.no} absent{counts.no > 1 ? "s" : ""}
         </p>
       </div>
 

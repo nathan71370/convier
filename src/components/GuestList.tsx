@@ -52,7 +52,15 @@ export function GuestList({
                 className="inline-block size-2 rounded-full"
                 style={{ background: tint }}
               />
-              {title} · {group.length}
+              {/* Companions count: « Présents · 13 » under « 16 attendues »
+                  read as three people gone missing. */}
+              {title} · {status === "yes" ? counts.heads : group.length}
+              {status === "yes" && counts.heads > group.length ? (
+                <span className="text-ink-faint font-normal tracking-normal normal-case">
+                  dont {counts.heads - group.length} accompagnant
+                  {counts.heads - group.length > 1 ? "s" : ""}
+                </span>
+              ) : null}
             </h3>
             <ul className="mt-4 space-y-3.5">
               {group.map((guest) => (
