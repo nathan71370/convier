@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { type ChatState, deleteMessage, postMessage, toggleReaction } from "@/app/chat-actions";
 import { Avatar } from "./Avatar";
@@ -18,10 +18,30 @@ function formatTime(ts: number): string {
   }).format(ts);
 }
 
+const DAY = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+function dayKey(ts: number): string {
+  const date = new Date(ts);
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+/** « Aujourd'hui », « Hier », puis la date : une heure seule ne dit pas quel jour. */
+function dayLabel(ts: number): string {
+  const today = new Date();
+  if (dayKey(ts) === dayKey(today.getTime())) return "Aujourd'hui";
+  today.setDate(today.getDate() - 1);
+  if (dayKey(ts) === dayKey(today.getTime())) return "Hier";
+  return DAY.format(ts);
+}
+
 function Send() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn-ink px-5 py-2.5 text-sm" disabled={pending}>
+    <button type="submit" className="btn-ink min-h-11 px-5 py-2.5 text-sm" disabled={pending}>
       {pending ? "…" : "Envoyer"}
     </button>
   );
@@ -39,6 +59,14 @@ function Message({
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  /** Deleting asks once, in place: the cross sits a thumb away from the smiley. */
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = setTimeout(() => setConfirming(false), 5000);
+    return () => clearTimeout(timer);
+  }, [confirming]);
 
   async function react(emoji: string) {
     const form = new FormData();
@@ -71,26 +99,47 @@ function Message({
 
           {/* Kept in the flow rather than absolutely positioned: a touch screen
               has no hover, so these must be reachable by tapping. */}
-          <span className="ml-auto flex items-center gap-1 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-            <button
-              type="button"
-              onClick={() => setOpen((value) => !value)}
-              aria-label="Réagir à ce message"
-              aria-expanded={open}
-              className="text-ink-faint hover:text-vermilion px-1 text-sm"
-            >
-              ☺
-            </button>
-            {message.mine || canModerate ? (
-              <button
-                type="button"
-                onClick={() => void remove()}
-                aria-label="Supprimer ce message"
-                className="text-ink-faint hover:text-no px-1 text-sm"
-              >
-                ✕
-              </button>
-            ) : null}
+          <span className="-my-2 ml-auto flex items-center opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+            {confirming ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void remove()}
+                  className="text-no animate-rise inline-flex min-h-10 items-center px-2 text-xs font-bold underline underline-offset-4"
+                >
+                  Supprimer ?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirming(false)}
+                  className="text-ink-soft inline-flex min-h-10 items-center px-2 text-xs font-semibold"
+                >
+                  Non
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setOpen((value) => !value)}
+                  aria-label="Réagir à ce message"
+                  aria-expanded={open}
+                  className="text-ink-soft hover:text-vermilion flex size-10 items-center justify-center text-lg"
+                >
+                  ☺
+                </button>
+                {message.mine || canModerate ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(true)}
+                    aria-label="Supprimer ce message"
+                    className="text-ink-soft hover:text-no flex size-10 items-center justify-center text-sm"
+                  >
+                    ✕
+                  </button>
+                ) : null}
+              </>
+            )}
           </span>
         </p>
 
@@ -103,7 +152,8 @@ function Message({
                 key={emoji}
                 type="button"
                 onClick={() => void react(emoji)}
-                className="hover:bg-(--surface) rounded-full px-1.5 py-0.5 text-base"
+                aria-label={`Réagir avec ${emoji}`}
+                className="hover:bg-(--surface) flex size-10 items-center justify-center rounded-full text-xl"
               >
                 {emoji}
               </button>
@@ -119,7 +169,7 @@ function Message({
                 type="button"
                 onClick={() => void react(group.emoji)}
                 aria-pressed={group.mine}
-                className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm transition-colors ${
+                className={`flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-sm transition-colors ${
                   group.mine
                     ? "border-vermilion text-vermilion"
                     : "border-(--rule) hover:border-ink-faint"
@@ -231,9 +281,9 @@ export function Chat({
   }
 
   return (
-    <div className="card p-6 sm:p-8">
+    <div className="card p-5 sm:p-8">
       {conversation.messages.length === 0 ? (
-        <p className="text-ink-faint text-sm">
+        <p className="text-ink-soft text-sm">
           Rien encore. Pose la première question — qui ramène quoi, à quelle
           heure vous arrivez.
         </p>
@@ -243,24 +293,41 @@ export function Chat({
           onScroll={() => {
             followRef.current = nearBottom();
           }}
-          className="max-h-96 space-y-5 overflow-y-auto pr-1 sm:max-h-[30rem]"
+          className="max-h-[60dvh] space-y-5 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 sm:max-h-[30rem]"
         >
-          {conversation.messages.map((message) => (
-            <Message
-              key={message.id}
-              message={message}
-              slug={slug}
-              canModerate={canModerate}
-              onChanged={() => void refresh()}
-            />
-          ))}
+          {conversation.messages.map((message, index) => {
+            const previous = conversation.messages[index - 1];
+            const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
+            return (
+              <Fragment key={message.id}>
+                {newDay ? (
+                  <li
+                    className="eyebrow flex items-center gap-3 first-letter:uppercase"
+                    suppressHydrationWarning
+                  >
+                    <span className="bg-(--rule) h-px flex-1" aria-hidden />
+                    {dayLabel(message.createdAt)}
+                    <span className="bg-(--rule) h-px flex-1" aria-hidden />
+                  </li>
+                ) : null}
+                <Message
+                  message={message}
+                  slug={slug}
+                  canModerate={canModerate}
+                  onChanged={() => void refresh()}
+                />
+              </Fragment>
+            );
+          })}
         </ul>
       )}
 
       <form
         ref={formRef}
         action={send}
-        className="border-(--rule) mt-6 flex items-end gap-3 border-t pt-5"
+        className={`flex items-end gap-3 ${
+          conversation.messages.length === 0 ? "mt-4" : "border-(--rule) mt-6 border-t pt-5"
+        }`}
       >
         <input type="hidden" name="slug" value={slug} />
         <label className="sr-only" htmlFor="chat-body">
@@ -272,7 +339,8 @@ export function Chat({
           rows={1}
           maxLength={MAX_BODY}
           required
-          placeholder="Un mot pour tout le monde…"
+          enterKeyHint="send"
+          placeholder="Écrire à tous…"
           className="field flex-1 resize-none"
           onKeyDown={(event) => {
             // Enter sends, Shift+Enter breaks the line: what people expect from

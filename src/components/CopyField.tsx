@@ -54,7 +54,7 @@ export function CopyField({
         >
           {value}
         </code>
-        <button type="button" onClick={() => void copy()} className="btn-ink px-4 py-2 text-sm">
+        <button type="button" onClick={() => void copy()} className="btn-ink min-h-10 shrink-0 px-4 py-2 text-sm">
           {copied ? "Copié ✓" : "Copier"}
         </button>
       </div>

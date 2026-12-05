@@ -79,7 +79,7 @@ export function EventForm({
   }
 
   return (
-    <form action={formAction} className="space-y-8">
+    <form action={formAction} className="space-y-7">
       {Object.entries(hidden ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
@@ -94,53 +94,57 @@ export function EventForm({
           required
           maxLength={120}
           autoComplete="off"
-          placeholder="Crémaillère chez Nathan"
+          placeholder="Crémaillère samedi"
           className="field font-title mt-1 text-2xl leading-snug sm:text-3xl"
           style={{ fontVariationSettings: "'SOFT' 30, 'WONK' 1" }}
         />
         <FieldError message={errors.title} />
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div>
-          <Label htmlFor={`${id}-start`}>Quand</Label>
-          <DateTimeField
-            key={`start-${allDay}`}
-            id={`${id}-start`}
-            name="startsAt"
-            value={start}
-            onChange={setStart}
-            withTime={!allDay}
-            required
-          />
-          <FieldError message={errors.startsAt} />
-          <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm">
+      {/* One per line: side by side, the card is too narrow for a date and
+          its hour, and the end of the address disappears. */}
+      <div>
+        <Label htmlFor={`${id}-start`}>Quand</Label>
+        <div className="flex flex-wrap items-start gap-x-5">
+          <div className="min-w-[13rem] flex-1">
+            <DateTimeField
+              key={`start-${allDay}`}
+              id={`${id}-start`}
+              name="startsAt"
+              value={start}
+              onChange={setStart}
+              withTime={!allDay}
+              required
+            />
+          </div>
+          <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
             <input
               type="checkbox"
               name="allDay"
               checked={allDay}
               onChange={(event) => switchAllDay(event.target.checked)}
-              className="accent-vermilion size-4"
+              className="accent-vermilion size-5"
             />
             Journée entière
           </label>
         </div>
+        <FieldError message={errors.startsAt} />
+      </div>
 
-        <div>
-          <Label htmlFor={`${id}-location`} hint="facultatif">
-            Où
-          </Label>
-          <input
-            id={`${id}-location`}
-            name="location"
-            defaultValue={initial.location}
-            maxLength={200}
-            autoComplete="off"
-            placeholder="12 rue des Lilas, Lyon"
-            className="field mt-1"
-          />
-          <FieldError message={errors.location} />
-        </div>
+      <div>
+        <Label htmlFor={`${id}-location`} hint="facultatif">
+          Où
+        </Label>
+        <input
+          id={`${id}-location`}
+          name="location"
+          defaultValue={initial.location}
+          maxLength={200}
+          autoComplete="off"
+          placeholder="12 rue des Lilas, Lyon"
+          className="field mt-1"
+        />
+        <FieldError message={errors.location} />
       </div>
 
       <div>
@@ -160,7 +164,7 @@ export function EventForm({
       </div>
 
       {showExtras ? (
-        <div className="border-(--rule) grid gap-6 border-l-2 pl-5 sm:grid-cols-2">
+        <div className="border-(--rule) grid gap-6 border-l-2 pl-4">
           <div className="min-w-0">
             <Label htmlFor={`${id}-end`} hint="facultatif">
               Fin
@@ -193,7 +197,7 @@ export function EventForm({
         <button
           type="button"
           onClick={() => setShowExtras(true)}
-          className="text-ink-soft hover:text-vermilion text-sm font-semibold underline underline-offset-4 transition-colors"
+          className="text-ink-soft hover:text-vermilion inline-flex min-h-11 items-center text-left text-sm font-semibold underline underline-offset-4 transition-colors"
         >
           + Heure de fin, date limite de réponse
         </button>
@@ -201,7 +205,7 @@ export function EventForm({
 
       {offerAlbum ? (
         <label className="border-(--rule) flex cursor-pointer items-start gap-3 border-l-2 py-1 pl-4 text-sm">
-          <input type="checkbox" name="immichAlbum" className="accent-vermilion mt-1 size-4" />
+          <input type="checkbox" name="immichAlbum" className="accent-vermilion mt-0.5 size-5" />
           <span>
             <strong className="block font-bold">Créer un album photo partagé</strong>
             <span className="text-ink-soft">
@@ -217,7 +221,7 @@ export function EventForm({
       <div className="flex flex-wrap items-center gap-4 pt-2">
         <Submit label={submitLabel} />
         {state.ok ? (
-          <span className="text-yes animate-stamp text-sm font-bold">
+          <span className="text-yes animate-stamp text-sm font-bold" role="status">
             ✓ Modifications enregistrées
           </span>
         ) : null}

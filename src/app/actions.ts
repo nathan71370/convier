@@ -20,8 +20,6 @@ import { zonedToEpoch } from "@/lib/zoned";
 
 export type FormState = { errors?: Record<string, string>; ok?: boolean };
 
-const empty: FormState = {};
-
 function text(form: FormData, key: string): string {
   const value = form.get(key);
   return typeof value === "string" ? value : "";
@@ -185,7 +183,7 @@ export async function submitRsvp(
     });
 
   revalidatePath(`/e/${slug}`);
-  return empty;
+  return { ok: true };
 }
 
 export async function withdrawRsvp(form: FormData): Promise<void> {

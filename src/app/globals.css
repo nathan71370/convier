@@ -6,7 +6,7 @@
   --color-paper-edge: #d9cdb6;
   --color-ink: #1b1714;
   --color-ink-soft: #6b5f52;
-  --color-ink-faint: #a2947f;
+  --color-ink-faint: #8f8170;
   --color-vermilion: #c2452a;
   --color-yes: #3d6b4c;
   --color-maybe: #9a6f14;
@@ -54,6 +54,9 @@
     --text: var(--color-ink);
     --text-soft: var(--color-ink-soft);
     --rule: var(--color-paper-edge);
+    --rule-strong: #bfb199;
+    --field: rgb(27 23 20 / 0.035);
+    --field-focus: rgb(27 23 20 / 0.06);
     --grain-opacity: 0.5;
   }
 
@@ -65,12 +68,32 @@
       --text: #ece2d2;
       --text-soft: #a8998a;
       --rule: #332c25;
+      --rule-strong: #564b3f;
+      /* The ink tones were mixed for paper. On the dark sheet they sink into
+         it, so secondary text and the three answers get lighter pigments. */
+      --color-ink-soft: #b0a191;
+      --color-ink-faint: #85786a;
+      --color-yes: #7dba90;
+      --color-maybe: #d6a646;
+      --color-no: #e07f6b;
+      --color-vermilion: #e0603f;
+      --field: rgb(236 226 210 / 0.05);
+      --field-focus: rgb(236 226 210 / 0.09);
       --grain-opacity: 0.35;
     }
   }
 
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  /* No grey flash under the thumb: every control has its own pressed state. */
+  a,
+  button,
+  summary,
+  label {
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -131,13 +154,19 @@
     color: var(--text-soft);
   }
 
+  /* A line to write on, with a faint wash so it reads as a place to type
+     before anyone has to guess. */
   .field {
     width: 100%;
-    background: transparent;
+    min-height: 2.75rem;
+    background: var(--field);
     border: 0;
-    border-bottom: 1px solid var(--rule);
-    padding: 0.55rem 0 0.5rem;
-    transition: border-color 0.2s ease;
+    border-bottom: 1.5px solid var(--rule-strong);
+    border-radius: 6px 6px 0 0;
+    padding: 0.6rem 0.75rem 0.55rem;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
   }
 
   .field:hover {
@@ -147,6 +176,7 @@
   .field:focus {
     outline: none;
     border-color: var(--color-vermilion);
+    background: var(--field-focus);
   }
 
   .field::placeholder {
@@ -168,6 +198,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    min-height: 2.75rem;
     background: var(--text);
     color: var(--surface);
     padding: 0.85rem 1.6rem;
@@ -186,7 +217,7 @@
   }
 
   .btn-ink:active:not(:disabled) {
-    transform: translateY(0);
+    transform: scale(0.97);
   }
 
   .btn-ink:disabled {
@@ -198,7 +229,8 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    padding: 0.7rem 1.1rem;
+    min-height: 2.75rem;
+    padding: 0.6rem 1.1rem;
     border: 1px solid var(--rule);
     border-radius: 999px;
     background: transparent;
@@ -213,6 +245,10 @@
   .btn-quiet:hover {
     border-color: var(--text-soft);
     transform: translateY(-1px);
+  }
+
+  .btn-quiet:active {
+    transform: scale(0.97);
   }
 }
 

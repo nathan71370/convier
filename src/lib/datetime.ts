@@ -29,6 +29,25 @@ export function formatTime(ts: number, timeZone: string): string {
   return formatter(timeZone, { hour: "2-digit", minute: "2-digit" }).format(ts);
 }
 
+/** The pieces of a date block: « sam. », « 14 », « déc. ». */
+export function dateParts(
+  ts: number,
+  timeZone: string,
+): { weekday: string; day: string; month: string } {
+  const parts = formatter(timeZone, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).formatToParts(ts);
+  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return { weekday: pick("weekday"), day: pick("day"), month: pick("month") };
+}
+
+/** The short line under a title in a list: the hour, or « toute la journée ». */
+export function formatShort(startsAt: number, allDay: boolean, timeZone: string): string {
+  return allDay ? "Toute la journée" : formatTime(startsAt, timeZone);
+}
+
 export function formatRange(
   startsAt: number,
   endsAt: number | null,

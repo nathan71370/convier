@@ -82,18 +82,17 @@ export function DateTimeField({
         placeholder={withTime ? DATETIME_PLACEHOLDER : DATE_PLACEHOLDER}
         aria-invalid={wrong || undefined}
         aria-describedby={wrong ? `${id}-error` : undefined}
-        className="field pr-9 tabular-nums"
+        className="field pr-11 tabular-nums"
         style={wrong ? { borderColor: "var(--color-no)" } : undefined}
       />
 
       <button
         type="button"
         onClick={openPicker}
-        tabIndex={-1}
         aria-label="Ouvrir le calendrier"
-        className="text-ink-faint hover:text-vermilion absolute top-1.5 right-0 p-1 transition-colors"
+        className="text-ink-soft hover:text-vermilion absolute top-0.5 right-0.5 flex size-11 items-center justify-center transition-colors"
       >
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden>
           <rect
             x="1.5"
             y="3"

@@ -15,7 +15,7 @@ export default function NotFound() {
         coquille. Vérifie le lien qu&apos;on t&apos;a envoyé.
       </p>
       <Link href="/" className="btn-ink mt-8">
-        Créer un événement
+        Retour à mes événements
       </Link>
     </div>
   );

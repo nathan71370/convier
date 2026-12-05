@@ -50,10 +50,10 @@ export default async function RootLayout({
       <body className="antialiased">
         <ServiceWorker />
         <div className="relative z-10 flex min-h-dvh flex-col">
-          <header className="flex items-center justify-between gap-4 px-6 pt-7 pb-2 sm:px-10">
+          <header className="flex items-center justify-between gap-4 px-5 pt-5 pb-2 sm:px-10 sm:pt-7">
             <Link
               href="/"
-              className="font-title inline-flex items-baseline gap-2 text-[1.35rem] tracking-tight"
+              className="font-title inline-flex min-h-11 items-center gap-2 text-[1.35rem] tracking-tight"
               style={{ fontVariationSettings: "'SOFT' 40, 'WONK' 1" }}
             >
               <span className="text-vermilion">✦</span>
@@ -61,15 +61,26 @@ export default async function RootLayout({
             </Link>
 
             {auth.status === "ok" ? (
-              <Link
-                href="/profil"
-                className="hover:text-vermilion inline-flex items-center gap-2 text-sm font-semibold transition-colors"
-              >
-                <span className="hidden sm:inline">{auth.pseudo}</span>
-                <Avatar name={auth.pseudo} photo={auth.avatarSrc} size={32} />
-              </Link>
+              <nav className="flex items-center gap-2 sm:gap-4" aria-label="Navigation">
+                <Link
+                  href="/"
+                  className="hover:text-vermilion hidden text-sm font-semibold transition-colors sm:inline"
+                >
+                  Mes événements
+                </Link>
+                <Link href="/#creer" className="btn-quiet">
+                  <span aria-hidden>＋</span> Créer
+                </Link>
+                <Link
+                  href="/profil"
+                  aria-label={`Mon profil (${auth.pseudo})`}
+                  className="hover:text-vermilion inline-flex min-h-11 items-center gap-2 text-sm font-semibold transition-colors"
+                >
+                  <Avatar name={auth.pseudo} photo={auth.avatarSrc} size={36} />
+                </Link>
+              </nav>
             ) : auth.status === "signedOut" ? (
-              <Link href="/login" className="text-sm font-semibold underline underline-offset-4">
+              <Link href="/login" className="btn-quiet">
                 Se connecter
               </Link>
             ) : null}
@@ -77,8 +88,8 @@ export default async function RootLayout({
 
           <main className="flex-1">{children}</main>
 
-          <footer className="eyebrow px-6 py-8 text-center sm:px-10">
-            Un lien · une adresse e-mail · aucune application à installer
+          <footer className="eyebrow px-6 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] text-center sm:px-10">
+            Convier · invitations entre amis
           </footer>
         </div>
       </body>

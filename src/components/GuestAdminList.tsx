@@ -4,6 +4,7 @@ import { useActionState, useId, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { type FormState, removeGuestRsvp, setGuestRsvp } from "@/app/actions";
 import { Avatar } from "./Avatar";
+import { ConfirmSubmit } from "./ConfirmSubmit";
 import type { RsvpStatus } from "@/db/schema";
 import type { RsvpView } from "@/lib/rsvp";
 import { MAX_PLUS_ONES } from "@/lib/validation";
@@ -48,7 +49,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
 
         <Avatar name={guest.name} photo={guest.photo} size={36} />
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[9rem] flex-1">
           <p className="leading-tight font-bold">
             {guest.name}
             {guest.hostEditedAt ? (
@@ -58,7 +59,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
             ) : null}
           </p>
           {guest.message ? (
-            <p className="text-ink-soft truncate text-sm">« {guest.message} »</p>
+            <p className="text-ink-soft text-sm text-pretty">« {guest.message} »</p>
           ) : null}
         </div>
 
@@ -71,7 +72,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
           value={status}
           onChange={(event) => setStatus(event.target.value as RsvpStatus)}
           style={{ borderColor: TINTS[status], color: TINTS[status] }}
-          className="bg-(--surface) rounded-full border px-3 py-1.5 text-sm font-bold"
+          className="bg-(--surface) min-h-10 rounded-full border px-3 py-1.5 text-sm font-bold"
         >
           {(Object.keys(LABELS) as RsvpStatus[]).map((value) => (
             <option key={value} value={value}>
@@ -85,7 +86,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
             <button
               type="button"
               aria-label={`Un accompagnant de moins pour ${guest.name}`}
-              className="btn-quiet size-8 justify-center p-0"
+              className="btn-quiet size-10 min-h-0 justify-center p-0"
               onClick={() => setPlusOnes((n) => Math.max(0, n - 1))}
             >
               −
@@ -96,7 +97,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
             <button
               type="button"
               aria-label={`Un accompagnant de plus pour ${guest.name}`}
-              className="btn-quiet size-8 justify-center p-0"
+              className="btn-quiet size-10 min-h-0 justify-center p-0"
               onClick={() => setPlusOnes((n) => Math.min(MAX_PLUS_ONES, n + 1))}
             >
               +
@@ -106,14 +107,13 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
 
         <SaveButton dirty={dirty} />
 
-        <button
-          type="submit"
+        <ConfirmSubmit
+          label="Retirer"
+          confirmLabel="Retirer la réponse"
           formAction={removeGuestRsvp}
-          formNoValidate
-          className="text-ink-faint hover:text-no text-sm underline underline-offset-4"
-        >
-          Retirer
-        </button>
+          className="text-ink-soft hover:text-no inline-flex min-h-10 items-center text-sm underline underline-offset-4"
+          confirmClassName="border-no text-no inline-flex min-h-10 items-center rounded-full border px-3 text-sm font-bold"
+        />
       </form>
 
       {state.errors?.form ? (

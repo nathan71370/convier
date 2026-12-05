@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CopyField } from "@/components/CopyField";
+import { ShareButton } from "@/components/ShareButton";
 import { formatRange } from "@/lib/datetime";
 import { requireOwnedEvent } from "@/lib/events";
 import { AuthProblem } from "@/components/AuthProblem";
@@ -27,7 +28,7 @@ export default async function SharePage({
   const publicUrl = `${origin}/e/${event.slug}`;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 pt-10 pb-24 sm:px-10 lg:pt-16">
+    <div className="mx-auto w-full max-w-2xl px-5 pt-8 pb-24 sm:px-10 lg:pt-16">
       <div className="animate-rise">
         <p className="eyebrow text-vermilion">✦ C&apos;est créé</p>
         <h1
@@ -42,7 +43,7 @@ export default async function SharePage({
       </div>
 
       <div
-        className="card animate-rise mt-10 space-y-8 p-7 sm:p-9"
+        className="card animate-rise mt-8 space-y-8 p-5 sm:p-9"
         style={{ animationDelay: "120ms" }}
       >
         <CopyField
@@ -58,7 +59,14 @@ export default async function SharePage({
         </p>
 
         <div className="border-(--rule) flex flex-wrap gap-3 border-t pt-6">
-          <Link href={`/e/${event.slug}`} className="btn-ink">
+          <ShareButton
+            url={publicUrl}
+            title={event.title}
+            text={`${event.title} — ${formatRange(event.startsAt, event.endsAt, event.allDay, event.timezone)}`}
+            label="Envoyer le lien"
+            className="btn-ink"
+          />
+          <Link href={`/e/${event.slug}`} className="btn-quiet">
             Voir la page de l&apos;événement
           </Link>
           <Link href={`/e/${event.slug}/manage`} className="btn-quiet">

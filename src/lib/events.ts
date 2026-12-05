@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, gte, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { avatarUrl } from "limperiam-auth-client";
 import { db, ready } from "@/db";
-import { type EventRow, events, rsvps, users } from "@/db/schema";
+import { type EventRow, type RsvpStatus, events, rsvps, users } from "@/db/schema";
 import type { RsvpView } from "./rsvp";
 
 export async function getEventBySlug(slug: string): Promise<EventRow | null> {
@@ -87,5 +87,73 @@ export async function listAnsweredEvents(
   return {
     upcoming: upcoming.map((r) => r.event).sort((a, b) => a.startsAt - b.startsAt),
     past: past.map((r) => r.event).sort((a, b) => b.startsAt - a.startsAt),
+  };
+}
+
+/** One line of the home page: an event the person hosts or has answered. */
+export type MyEvent = {
+  event: EventRow;
+  isHost: boolean;
+  /** The person's own answer, if they gave one. */
+  mine: RsvpStatus | null;
+  /** Bodies through the door, companions included. */
+  heads: number;
+  /** How many people answered at all. */
+  answers: number;
+};
+
+/**
+ * Everything that concerns one person, hosted or answered, split around now.
+ * Upcoming reads soonest first; past reads most recent first.
+ */
+export async function listMyEvents(
+  userId: string,
+  now: number,
+): Promise<{ upcoming: MyEvent[]; past: MyEvent[] }> {
+  await ready();
+
+  const [hosted, answered] = await Promise.all([
+    db.select().from(events).where(eq(events.hostUserId, userId)),
+    db
+      .select({ event: events, status: rsvps.status })
+      .from(rsvps)
+      .innerJoin(events, eq(events.id, rsvps.eventId))
+      .where(eq(rsvps.userId, userId)),
+  ]);
+
+  const byId = new Map<string, MyEvent>();
+  for (const event of hosted) {
+    byId.set(event.id, { event, isHost: true, mine: null, heads: 0, answers: 0 });
+  }
+  for (const { event, status } of answered) {
+    const known = byId.get(event.id);
+    if (known) known.mine = status;
+    else byId.set(event.id, { event, isHost: false, mine: status, heads: 0, answers: 0 });
+  }
+
+  if (byId.size > 0) {
+    const rows = await db
+      .select({ eventId: rsvps.eventId, status: rsvps.status, plusOnes: rsvps.plusOnes })
+      .from(rsvps)
+      .where(inArray(rsvps.eventId, [...byId.keys()]));
+    for (const row of rows) {
+      const entry = byId.get(row.eventId);
+      if (!entry) continue;
+      entry.answers += 1;
+      if (row.status === "yes") entry.heads += 1 + row.plusOnes;
+    }
+  }
+
+  // An event still running counts as upcoming for twelve hours after it starts:
+  // the evening itself is exactly when people reopen the page.
+  const all = [...byId.values()];
+  const cutoff = now - 12 * 3600_000;
+  return {
+    upcoming: all
+      .filter((entry) => entry.event.startsAt >= cutoff)
+      .sort((a, b) => a.event.startsAt - b.event.startsAt),
+    past: all
+      .filter((entry) => entry.event.startsAt < cutoff)
+      .sort((a, b) => b.event.startsAt - a.event.startsAt),
   };
 }
