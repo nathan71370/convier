@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CalendarActions } from "@/components/CalendarActions";
 import { Chat } from "@/components/Chat";
 import { GuestList } from "@/components/GuestList";
@@ -12,8 +12,8 @@ import { loadConversation } from "@/lib/messages";
 import { findMine, rsvpClosed, tally } from "@/lib/rsvp";
 import { requestTime } from "@/lib/clock";
 import { AuthProblem } from "@/components/AuthProblem";
-import { appSlug, pageAuth, sessionToken } from "@/lib/session";
-import { linkLegacyAccounts, syncMembers } from "@/lib/accounts";
+import { pageAuth } from "@/lib/session";
+import { syncMembers } from "@/lib/accounts";
 import { getOrigin } from "@/lib/origin";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -47,7 +47,7 @@ export default async function EventPage({ params }: Props) {
   // stranger with a leaked link should not read.
   const auth = await pageAuth(`/e/${slug}`);
   if (auth.status !== "ok") {
-    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+    return <AuthProblem />;
   }
   const user = auth.user;
 
@@ -55,12 +55,11 @@ export default async function EventPage({ params }: Props) {
   // remet à jour depuis le SSO, pour qu'un visage changé sur le dashboard se
   // voie ici tout de suite. Une panne du service n'empêche rien — la liste
   // s'affiche alors avec le dernier état connu.
-  // Quand c'est un admin qui regarde, les comptes d'avant le SSO pas encore
-  // revenus sont d'abord rattachés par leur adresse, pour avoir eux aussi leur
-  // pseudo et leur visage.
-  const token = await sessionToken();
-  await linkLegacyAccounts(token, auth.isAdmin);
-  await syncMembers(token, appSlug());
+  // The provider refusing the access token means the session ended there:
+  // back to sign-in, like any signed-out visit.
+  if ((await syncMembers(auth.accessToken)) === "signedOut") {
+    redirect(`/login?next=${encodeURIComponent(`/e/${slug}`)}`);
+  }
 
   const [guests, host, origin, conversation] = await Promise.all([
     listRsvps(event.id),

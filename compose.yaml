@@ -31,14 +31,15 @@ services:
       # Fichier SQLite local, relatif à /app. Pointe vers libsql://… avec
       # DATABASE_AUTH_TOKEN pour déporter les données sur Turso.
       DATABASE_URL: ${DATABASE_URL:-file:./data/local.db}
-      # Connexion déléguée à limperiam-auth. Le serveur l'appelle par le réseau
-      # Docker `traefik` (nom de service), jamais par Internet ; le navigateur,
-      # lui, est renvoyé vers l'adresse publique pour se connecter.
-      AUTH_INTERNAL_URL: ${AUTH_INTERNAL_URL:-http://limperiam-auth:3000}
-      AUTH_PUBLIC_URL: ${AUTH_PUBLIC_URL:-https://auth.limperiam.com}
-      # Le slug de l'application dans l'admin du SSO : y avoir droit ouvre
-      # Convier, et suffit pour y organiser un événement.
-      AUTH_APP_SLUG: ${AUTH_APP_SLUG:-convier}
+      # Sign-in: OpenID Connect. Register at the provider the redirect URI
+      # <APP_URL>/auth/callback and the post-logout redirect URI <APP_URL>/.
+      # APP_URL derives from the same host as the Traefik rule. Who may sign
+      # in is decided at the provider; being let in is enough to host an event.
+      APP_URL: ${APP_URL:-https://${CONVIER_HOST:-convier.limperiam.com}}
+      OIDC_ISSUER: ${OIDC_ISSUER:-https://auth.limperiam.com}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-convier}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET}
+      OIDC_SCOPES: "openid profile email groups"
       # Où l'on change son pseudo et sa photo, pour toutes les applications.
       DASHBOARD_URL: ${DASHBOARD_URL:-https://dashboard.limperiam.com}
       IMMICH_URL: ${IMMICH_URL:-}

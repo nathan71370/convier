@@ -10,6 +10,13 @@
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
 
+  // Fail at BOOT (never at build — the Docker build stage has no runtime
+  // env) when sign-in is not configured: throws, naming what is missing
+  // (OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, APP_URL), rather than at
+  // the first visit.
+  const { oidc } = await import("@/auth/oidc");
+  oidc();
+
   const { ready } = await import("@/db");
 
   try {

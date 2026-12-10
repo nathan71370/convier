@@ -6,13 +6,20 @@ n'importe quel appareil.
 
 ## Démarrer
 
-Convier délègue la connexion à `limperiam-auth`. En local, il faut donc faire
-tourner le service d'identité à côté (voir son README), puis dans `.env.local` :
+Convier délègue la connexion à un fournisseur OpenID Connect (`limperiam-auth`
+en production), par le paquet
+[oidc-app-auth](https://github.com/nathan71370/oidc-app-auth). En local, il
+faut donc faire tourner le fournisseur à côté (voir son README), y déclarer le
+client `convier` avec l'adresse de retour `http://localhost:3000/auth/callback`
+et l'adresse d'après déconnexion `http://localhost:3000/`, puis dans
+`.env.local` :
 
 ```
-AUTH_INTERNAL_URL=http://localhost:3100
-AUTH_PUBLIC_URL=http://auth.localhost:3100
-AUTH_APP_SLUG=convier
+APP_URL=http://localhost:3000
+OIDC_ISSUER=http://localhost:3100
+OIDC_CLIENT_ID=convier
+OIDC_CLIENT_SECRET=...
+OIDC_SCOPES="openid profile email groups"
 DASHBOARD_URL=http://dashboard.localhost:3200
 ```
 
@@ -20,8 +27,8 @@ DASHBOARD_URL=http://dashboard.localhost:3200
 npm install && npx next dev -p 3000
 ```
 
-Ouvre `http://convier.localhost:3000` — un sous-domaine de `localhost`, pour que
-le cookie de session du service, posé sur `.localhost`, couvre les deux.
+Ouvre `http://localhost:3000`. Sans ces variables, le serveur refuse de
+démarrer en nommant celle qui manque.
 
 ```bash
 npm test        # tests unitaires (node --test)
@@ -31,14 +38,25 @@ npm run lint
 
 ## Comment ça marche
 
-La connexion passe par `limperiam-auth`, le service d'identité partagé du
-domaine : un seul login pour Convier, le dashboard et les autres applications.
+La connexion passe par OpenID Connect auprès de `limperiam-auth`, le service
+d'identité partagé du domaine : un seul login pour Convier, le dashboard et
+les autres applications. `src/proxy.ts` sert `/auth/login`, `/auth/callback`
+et `/auth/logout`, renouvelle la session et renvoie vers la connexion qui n'en
+a pas ; la session de Convier vit dans son propre cookie chiffré.
 Une réponse appartient à une personne, pas à un navigateur — on répond depuis
 son téléphone et on corrige depuis son ordinateur.
 
 **L'accès se gère dans l'admin du SSO.** Pour ouvrir Convier à quelqu'un,
 donne à l'un de ses groupes le droit sur l'application `convier`. Avoir ce
-droit suffit pour répondre aux invitations **et** pour en créer.
+droit suffit pour répondre aux invitations **et** pour en créer. C'est le
+fournisseur qui refuse, sur sa propre page, quelqu'un à qui Convier n'est pas
+ouvert.
+
+Un compte local est rattaché à une personne par l'identifiant numérique de son
+compte dans le SSO (`sub` du jeton, stocké dans `users.auth_user_id`). L'adresse
+e-mail ne sert qu'une fois, à rattacher un compte né avant le SSO qui n'a pas
+encore d'identifiant ; un compte déjà rattaché à quelqu'un d'autre n'est jamais
+repris par ce chemin.
 
 Le pseudo et la photo appartiennent au compte limperiam et se changent sur le
 tableau de bord ; ils apparaissent alors partout. Convier n'en garde qu'une
@@ -50,12 +68,21 @@ Les photos sont servies par le SSO lui-même, sur sa propre origine, à toute
 personne connectée. Si une image ne peut pas se charger — session expirée,
 service momentanément injoignable — l'avatar retombe sur les initiales.
 
-Quatre états sont distingués, et deux ne doivent jamais être confondus :
-**sans session**, on est renvoyé vers la connexion ; **service injoignable**,
-on reçoit un message clair (et 503 sur les routes d'API), jamais une
-redirection vers une page de login qui ne répondrait pas.
+Deux états ne doivent jamais être confondus : **sans session**, on est
+renvoyé vers la connexion (401 en JSON sur les routes d'API) ; **service
+injoignable** au moment de renouveler la session, on reçoit un message clair
+(et 503 sur les routes d'API), jamais une redirection vers une page de login
+qui ne répondrait pas.
+
+Restent servis sans session : la sonde `/api/health`, `/login` (qui ne fait
+que rediriger) et les fichiers de l'application installable (manifest, service
+worker, page hors-ligne, icônes) — voir `src/auth/public-path.ts`.
 
 ## Bascule sur limperiam-auth
+
+> Historique : cette section décrit la première bascule, du temps du cookie
+> partagé. La connexion passe depuis par OpenID Connect (voir plus haut) ;
+> seule l'étape 4, la remontée des photos, reste utilisable telle quelle.
 
 L'ordre compte : Convier ne peut afficher des photos que le service ne sert
 pas encore.
@@ -249,11 +276,17 @@ IMMICH_URL=...
 IMMICH_API_KEY=...
 ```
 
-Les variables du SSO ont des valeurs par défaut qui correspondent à la
-production (`http://limperiam-auth:3000` en interne, `https://auth.limperiam.com`
-en public, slug `convier`) : rien à poser tant que tu ne changes pas ces noms.
-Le service `limperiam-auth` doit être sur le même réseau Docker `traefik`, que
-Convier rejoint déjà.
+```
+OIDC_CLIENT_SECRET=...
+```
+
+`OIDC_CLIENT_SECRET` est obligatoire : sans lui, compose refuse de lancer le
+Stack. C'est le secret du client `convier` déclaré chez le fournisseur, avec
+l'adresse de retour `https://<CONVIER_HOST>/auth/callback` et l'adresse d'après
+déconnexion `https://<CONVIER_HOST>/`. Les autres variables de connexion ont
+des valeurs par défaut qui correspondent à la production (`APP_URL` dérivée de
+`CONVIER_HOST`, fournisseur `https://auth.limperiam.com`, client `convier`).
+Convier joint le fournisseur par son adresse publique uniquement.
 
 Ce nom d'hôte alimente à la fois la règle de routage Traefik et `SITE_URL`,
 l'origine publique utilisée pour les liens montrés à l'organisateur et pour
@@ -297,9 +330,10 @@ pas.
 | `DATABASE_URL` | `file:./data/local.db` par défaut, ou `libsql://…` en production |
 | `DATABASE_AUTH_TOKEN` | jeton Turso, en production uniquement |
 | `SITE_URL` | origine publique utilisée dans les liens partagés et le `.ics` ; déduite des en-têtes de la requête si absente |
-| `AUTH_INTERNAL_URL` | adresse par laquelle le **serveur** joint limperiam-auth (`http://limperiam-auth:3000`, réseau Docker) |
-| `AUTH_PUBLIC_URL` | adresse publique du SSO, pour la connexion et les photos (`https://auth.limperiam.com`) |
-| `AUTH_APP_SLUG` | slug de l'application dans l'admin du SSO (`convier`) |
+| `APP_URL` | adresse publique de l'application (origine, sans chemin) ; obligatoire. Sert aux adresses de retour de la connexion |
+| `OIDC_ISSUER` | le fournisseur OpenID Connect, à son adresse publique (`https://auth.limperiam.com`) ; obligatoire. Sert aussi aux photos et à la liste des membres |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | le client de Convier chez le fournisseur (`convier`) ; obligatoires |
+| `OIDC_SCOPES` | `openid profile email groups` — `email` est nécessaire pour créer ou rattacher un compte |
 | `DASHBOARD_URL` | où l'on change son pseudo et sa photo (`https://dashboard.limperiam.com`) |
 | `IMMICH_URL`, `IMMICH_API_KEY` | albums photo partagés ; absentes, la fonctionnalité est masquée |
 

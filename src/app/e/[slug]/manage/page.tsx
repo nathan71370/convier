@@ -24,7 +24,7 @@ export default async function ManagePage({
   const { slug } = await params;
   const auth = await pageAuth(`/e/${slug}/manage`);
   if (auth.status !== "ok") {
-    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+    return <AuthProblem />;
   }
   const user = auth.user;
   const [event, origin] = await Promise.all([

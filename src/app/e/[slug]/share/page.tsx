@@ -17,7 +17,7 @@ export default async function SharePage({
   const { slug } = await params;
   const auth = await pageAuth(`/e/${slug}/share`);
   if (auth.status !== "ok") {
-    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+    return <AuthProblem />;
   }
   const user = auth.user;
   const [event, origin] = await Promise.all([

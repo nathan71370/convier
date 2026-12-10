@@ -1,21 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loginUrl } from "limperiam-auth-client";
+import { oidc } from "@/auth/oidc";
 
 /**
- * `/login?next=/e/une-soiree` → page de connexion de limperiam-auth.
+ * `/login?next=/e/une-soiree` hands over to the OpenID Connect sign-in. Kept
+ * as a route so every existing `redirect("/login?next=…")` in pages and
+ * actions still works unchanged.
  *
- * Adresse de retour construite depuis l'en-tête `Host` et non `request.url`,
- * qui vaut `0.0.0.0:3000` dans le conteneur. Toujours en https hors
- * développement : derrière Traefik la requête arrive en clair, mais c'est en
- * https que le navigateur doit revenir.
+ * The address is built on the configured public address (`APP_URL`), never on
+ * `request.url`: inside the container the standalone server listens on
+ * `0.0.0.0:3000`.
  */
 export function GET(request: NextRequest) {
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "convier.limperiam.com";
-  // `localhost` comme `convier.localhost` : le cookie du SSO en développement
-  // vit sur `.localhost`, donc les applications locales en sont des
-  // sous-domaines, servis en http.
-  const proto = /(^|\.)localhost(:\d+)?$/.test(host) ? "http" : "https";
-  const next = request.nextUrl.searchParams.get("next") ?? "/";
-  const path = next.startsWith("/") && !next.startsWith("//") ? next : "/";
-  return NextResponse.redirect(loginUrl(`${proto}://${host}${path}`));
+  const auth = oidc();
+  // `loginPath` keeps local paths only.
+  return NextResponse.redirect(new URL(auth.loginPath(request.nextUrl.searchParams.get("next") ?? "/"), auth.config.appUrl));
 }

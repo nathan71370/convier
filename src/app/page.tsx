@@ -22,7 +22,7 @@ export default async function HomePage({
   const { deleted } = await searchParams;
   const auth = await pageAuth("/");
   if (auth.status !== "ok") {
-    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+    return <AuthProblem />;
   }
 
   // Rendered in the server's zone; the browser swaps in its own on mount and

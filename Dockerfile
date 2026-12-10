@@ -4,13 +4,6 @@
 # bindings per platform, and the glibc builds are the well-trodden path.
 FROM node:24-slim AS deps
 WORKDIR /app
-# limperiam-auth-client s'installe depuis GitHub (`github:` dans package.json),
-# et node:24-slim n'embarque pas git : sans lui, `npm ci` échoue à résoudre la
-# dépendance avant même d'atteindre son script `prepare`. Seule cette étape en
-# a besoin — l'image finale ne contient que le bundle standalone.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends git ca-certificates \
- && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 

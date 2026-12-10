@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { avatarUrl } from "limperiam-auth-client";
+import { photoUrl } from "@/auth/oidc";
 import { db, ready } from "@/db";
 import { type EventRow, type RsvpStatus, events, rsvps, users } from "@/db/schema";
 import type { RsvpView } from "./rsvp";
@@ -39,12 +39,12 @@ export async function listRsvps(eventId: string): Promise<RsvpView[]> {
     .where(eq(rsvps.eventId, eventId))
     .orderBy(asc(rsvps.createdAt));
 
-  // Résolue ici, côté serveur : `avatarUrl` lit AUTH_PUBLIC_URL, et l'image
-  // est servie par le SSO, pas par Convier.
+  // Resolved here, on the server: `photoUrl` reads OIDC_ISSUER, and the image
+  // is served by the provider, not by Convier.
   return rows.map(({ avatarPath, ...row }) => ({
     ...row,
     name: row.name ?? "Sans nom",
-    photo: avatarUrl(avatarPath),
+    photo: photoUrl(avatarPath),
   }));
 }
 

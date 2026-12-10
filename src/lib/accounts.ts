@@ -1,11 +1,14 @@
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import { fetchDirectory, fetchMembers } from "limperiam-auth-client";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db, ready } from "@/db";
 import { type UserRow, users } from "@/db/schema";
+import { decideLink } from "@/auth/identity";
+import { oidc } from "@/auth/oidc";
 import { newId } from "./ids";
-import { planLegacyLinks } from "./legacy-link";
 
 type Identity = { pseudo: string; avatarPath: string | null };
+
+/** The person cannot be given a local account (see `decideLink`). */
+export class AccountLinkError extends Error {}
 
 /**
  * Retrouve — ou crée — le compte local miroir d'une identité du SSO, et
@@ -20,38 +23,70 @@ type Identity = { pseudo: string; avatarPath: string | null };
  */
 export async function linkAccount(
   authUserId: number,
-  email: string,
+  email: string | undefined,
   identity: Identity,
 ): Promise<UserRow> {
   await ready();
   const now = Date.now();
   const fields = { ...identity, lastSeenAt: now };
 
-  const [byAuthId] = await db
-    .select()
-    .from(users)
-    .where(eq(users.authUserId, authUserId))
-    .limit(1);
+  const findByAuthId = async () =>
+    (await db.select().from(users).where(eq(users.authUserId, authUserId)).limit(1))[0];
+
+  const byAuthId = await findByAuthId();
 
   if (byAuthId) {
     await db.update(users).set(fields).where(eq(users.id, byAuthId.id));
     return { ...byAuthId, ...fields };
   }
 
-  const normalized = email.trim().toLowerCase();
-  const [byEmail] = await db.select().from(users).where(eq(users.email, normalized)).limit(1);
+  const normalized = email?.trim().toLowerCase() || undefined;
+  const byEmail = normalized
+    ? (await db.select().from(users).where(eq(users.email, normalized)).limit(1))[0]
+    : undefined;
 
-  if (byEmail) {
-    await db.update(users).set({ authUserId, ...fields }).where(eq(users.id, byEmail.id));
-    return { ...byEmail, authUserId, ...fields };
+  const decision = decideLink(undefined, byEmail, normalized);
+  if (decision.kind === "no-email") {
+    throw new AccountLinkError("the provider sent no email address (is the `email` scope granted?)");
+  }
+  if (decision.kind === "conflict") {
+    throw new AccountLinkError("this email address belongs to a local account linked to another identity");
   }
 
-  const id = newId();
-  await db.insert(users).values({ id, email: normalized, authUserId, ...fields });
+  if (decision.kind === "link") {
+    await db
+      .update(users)
+      .set({ authUserId, ...fields })
+      // `IS NULL` again in the statement: a row linked in the meantime is not rewritten.
+      .where(and(eq(users.id, decision.id), isNull(users.authUserId)));
+  } else if (decision.kind === "create") {
+    // `onConflictDoNothing`: two first requests from the same person would
+    // both try to insert; whoever wins, the row is read back below.
+    await db
+      .insert(users)
+      .values({ id: newId(), email: normalized!, authUserId, ...fields })
+      .onConflictDoNothing();
+  }
 
-  const [created] = await db.select().from(users).where(eq(users.id, id)).limit(1);
-  if (!created) throw new Error("Compte local introuvable après création.");
-  return created;
+  // Read back by identity, never by address: what is returned is, for
+  // certain, the row of the person signing in.
+  const linked = await findByAuthId();
+  if (!linked) throw new AccountLinkError("could not create or link the local account");
+  return linked;
+}
+
+type Member = { userId: number; pseudo: string; avatarPath: string | null };
+
+const MEMBERS_TIMEOUT_MS = 3000;
+
+function isMember(value: unknown): value is Member {
+  if (typeof value !== "object" || value === null) return false;
+  const m = value as Record<string, unknown>;
+  return (
+    Number.isSafeInteger(m.userId) &&
+    typeof m.pseudo === "string" &&
+    (m.avatarPath === null || typeof m.avatarPath === "string")
+  );
 }
 
 /**
@@ -62,17 +97,34 @@ export async function linkAccount(
  *
  * Une panne du service est avalée : la liste d'invités s'affiche avec le
  * cache, ce qui est exactement ce pour quoi il existe.
+ *
+ * `signedOut`: the provider refused the access token (401) — the caller
+ * sends the person back to sign-in.
  */
-export async function syncMembers(token: string | null, app: string): Promise<void> {
-  if (!token) return;
+export async function syncMembers(accessToken: string | null): Promise<"ok" | "signedOut" | "skipped"> {
+  if (!accessToken) return "skipped";
 
-  let members: { userId: number; pseudo: string; avatarPath: string | null }[];
+  // The provider's own API takes the person's access token, and answers only
+  // for the app that token was issued to.
+  const { issuer, clientId } = oidc().config;
+  let members: Member[];
   try {
-    members = await fetchMembers(token, app);
+    const res = await fetch(`${issuer}/api/members?app=${encodeURIComponent(clientId)}`, {
+      headers: { authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+      // A silent network failure must not hold the page for minutes.
+      signal: AbortSignal.timeout(MEMBERS_TIMEOUT_MS),
+    });
+    // The token is refused: the session ended at the provider.
+    if (res.status === 401) return "signedOut";
+    if (!res.ok) return "skipped";
+    const body = (await res.json()) as { members?: unknown };
+    if (!Array.isArray(body.members)) return "skipped";
+    members = body.members.filter(isMember);
   } catch {
-    return;
+    return "skipped";
   }
-  if (members.length === 0) return;
+  if (members.length === 0) return "ok";
 
   await ready();
   const known = await db
@@ -97,54 +149,5 @@ export async function syncMembers(token: string | null, app: string): Promise<vo
       .set({ pseudo: member.pseudo, avatarPath: member.avatarPath })
       .where(eq(users.id, id));
   }
-}
-
-/**
- * Rattache d'un coup les comptes nés avant le SSO qui ne se sont pas encore
- * reconnectés. Sans cela, chacun resterait sous son ancien prénom et sans
- * photo jusqu'à sa prochaine visite.
- *
- * Seul un admin peut lire l'annuaire avec les adresses, qui est le seul lien
- * avec ces comptes : la fonction ne fait donc rien pour les autres. Et rien
- * non plus, sans appel au service, une fois tout le monde rattaché — c'est
- * le cas courant, qui ne doit rien coûter. Une panne du service n'empêche
- * pas la page de s'afficher.
- */
-export async function linkLegacyAccounts(token: string | null, isAdmin: boolean): Promise<void> {
-  if (!token || !isAdmin) return;
-
-  await ready();
-  const unlinked = await db
-    .select({ id: users.id, email: users.email })
-    .from(users)
-    .where(isNull(users.authUserId));
-  if (unlinked.length === 0) return;
-
-  let directory;
-  try {
-    directory = await fetchDirectory(token);
-  } catch {
-    return;
-  }
-  if (!directory) return;
-
-  const linked = await db
-    .select({ authUserId: users.authUserId })
-    .from(users)
-    .where(isNotNull(users.authUserId));
-  const taken = new Set(linked.map((row) => row.authUserId as number));
-
-  for (const link of planLegacyLinks(unlinked, directory, taken)) {
-    try {
-      await db
-        .update(users)
-        .set({ authUserId: link.authUserId, pseudo: link.pseudo, avatarPath: link.avatarPath })
-        // Rejoué par une requête concurrente, ne réécrit pas un compte qu'elle
-        // vient de rattacher.
-        .where(and(eq(users.id, link.id), isNull(users.authUserId)));
-    } catch {
-      // La personne s'est rattachée elle-même entre la lecture et l'écriture :
-      // l'index unique refuse le doublon, et son compte est déjà bon.
-    }
-  }
+  return "ok";
 }

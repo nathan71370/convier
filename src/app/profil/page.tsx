@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { logoutUrl } from "limperiam-auth-client";
 import { Avatar } from "@/components/Avatar";
 import type { EventRow } from "@/db/schema";
 import { requestTime } from "@/lib/clock";
@@ -42,7 +41,7 @@ function dashboardUrl(): string {
 export default async function ProfilePage() {
   const auth = await pageAuth("/profil");
   if (auth.status !== "ok") {
-    return <AuthProblem status={auth.status} pseudo={"pseudo" in auth ? auth.pseudo : undefined} />;
+    return <AuthProblem />;
   }
   const user = auth.user;
   const now = requestTime();
@@ -98,10 +97,10 @@ export default async function ProfilePage() {
         <EventList events={answered.past} empty="Rien dans tes archives." />
       </section>
 
-      {/* POST, jamais GET : la route du SSO refuse le GET pour qu'une balise
-          <img> sur un site tiers ne déconnecte personne. Et la déconnexion vaut
-          pour toutes les applications du domaine. */}
-      <form action={logoutUrl()} method="post" className="border-(--rule) mt-14 border-t pt-6">
+      {/* POST, never GET, to the app's own `/auth/logout` (served by the
+          proxy): an <img> tag on another site must not sign anyone out. It ends
+          the session here, then at the provider — hence in every application. */}
+      <form action="/auth/logout" method="post" className="border-(--rule) mt-14 border-t pt-6">
         <button
           type="submit"
           className="text-ink-soft hover:text-no text-sm font-semibold underline underline-offset-4 transition-colors"
