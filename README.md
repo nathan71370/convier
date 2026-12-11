@@ -1,8 +1,16 @@
+<div align="center">
+
+<img src="public/icons/icon-192.png" width="96" alt="" />
+
 # Convier
 
-Crée un événement, partage un lien. Tes invités disent s'ils viennent,
-l'ajoutent à leur agenda d'un clic, et retrouvent leur réponse depuis
-n'importe quel appareil.
+**Create an event, share a link.**
+
+Your guests say whether they are coming, add it to their calendar in one click, and find their answer again from any device, without an account.
+
+<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
+
+</div>
 
 ## Démarrer
 
@@ -341,3 +349,9 @@ Volontairement pas préfixée `NEXT_PUBLIC_` : ces variables-là sont figées à
 compilation, ce qui lierait une image construite à un seul domaine. `SITE_URL`
 est lue côté serveur à chaque requête, donc la même image sert n'importe quel
 hôte.
+
+## Support
+
+Convier is free and stays that way. If it is useful to you, you can buy me a coffee.
+
+<a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
