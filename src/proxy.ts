@@ -2,6 +2,7 @@ import { oidcProxy } from "oidc-app-auth/next";
 import { NextResponse } from "next/server";
 import { noAuth } from "@/auth/mode";
 import { isPublicPath, oidc } from "@/auth/oidc";
+import { formerHostTarget } from "@/lib/former-host";
 
 let run: ((request: Request) => Promise<Response>) | undefined;
 
@@ -12,6 +13,18 @@ let run: ((request: Request) => Promise<Response>) | undefined;
  * routes get a 401 in JSON instead of a redirect.
  */
 export function proxy(request: Request): Promise<Response> {
+  // The app's former address: send people to the same page at the current one.
+  // Temporary redirect on purpose (browsers keep a permanent one for ever);
+  // 307 keeps the method of anything that is not a plain page load.
+  const url = new URL(request.url);
+  const moved = formerHostTarget(
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host"),
+    url.pathname + url.search,
+  );
+  if (moved) {
+    const plain = request.method === "GET" || request.method === "HEAD";
+    return Promise.resolve(NextResponse.redirect(moved, plain ? 302 : 307));
+  }
   // No sign-in mode (local look only, see `auth/mode.ts`): nothing to guard.
   if (noAuth()) return Promise.resolve(NextResponse.next());
   run ??= oidcProxy(oidc(), { public: isPublicPath });

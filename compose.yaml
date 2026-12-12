@@ -21,6 +21,11 @@ services:
       - "traefik.http.routers.convier.rule=Host(`${CONVIER_HOST:-convier.limperiam.com}`)"
       - "traefik.http.routers.convier.entrypoints=websecure"
       - "traefik.http.routers.convier.tls=true"
+      # Former address of the app, if it ever moved: routed here too, and the app
+      # redirects it to APP_URL (see FORMER_HOSTS below). Unset, it matches nothing.
+      - "traefik.http.routers.convier-former.rule=Host(`${FORMER_HOST:-former.invalid}`)"
+      - "traefik.http.routers.convier-former.entrypoints=websecure"
+      - "traefik.http.routers.convier-former.tls=true"
       - "traefik.http.services.convier.loadbalancer.server.port=3000"
 
     environment:
@@ -36,6 +41,7 @@ services:
       # APP_URL derives from the same host as the Traefik rule. Who may sign
       # in is decided at the provider; being let in is enough to host an event.
       APP_URL: ${APP_URL:-https://${CONVIER_HOST:-convier.limperiam.com}}
+      FORMER_HOSTS: ${FORMER_HOST:-}
       OIDC_ISSUER: ${OIDC_ISSUER:-https://auth.limperiam.com}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-convier}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET}

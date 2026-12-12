@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { bootScript } from "@azrodorza/inkrr";
 import { InlineScript } from "@/components/InlineScript";
+import { MovedNotice } from "@/components/MovedNotice";
 import { Nav } from "@/components/Nav";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { TopTools } from "@/components/TopTools";
@@ -43,6 +44,7 @@ export default async function RootLayout({
       </head>
       <body>
         <ServiceWorker />
+        <MovedNotice />
         {auth.status === "ok" ? (
           <div className="shell">
             <Nav pseudo={auth.pseudo} photo={auth.avatarSrc} />
