@@ -1,5 +1,7 @@
 import { createOidcAuth, readConfig, type OidcAuth } from "oidc-app-auth";
+import { APP_NAME } from "@/lib/app";
 import { avatarUrl } from "./identity";
+import { noAuth } from "./mode";
 
 export { isPublicPath } from "./public-path";
 
@@ -11,7 +13,7 @@ let instance: OidcAuth | undefined;
  * environment (`readConfig` throws, naming what is missing).
  */
 export function oidc(): OidcAuth {
-  return (instance ??= createOidcAuth({ config: readConfig(), appName: "Convier" }));
+  return (instance ??= createOidcAuth({ config: readConfig(), appName: APP_NAME }));
 }
 
 /**
@@ -19,5 +21,7 @@ export function oidc(): OidcAuth {
  * is served by the provider, on its own origin, to a browser signed in there.
  */
 export function photoUrl(avatarPath: string | null | undefined): string | null {
+  // No provider in the no-sign-in mode, hence no photo: initials are shown.
+  if (noAuth()) return null;
   return avatarUrl(avatarPath, oidc().config.issuer);
 }

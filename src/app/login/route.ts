@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { noAuth } from "@/auth/mode";
 import { oidc } from "@/auth/oidc";
 
 /**
@@ -11,6 +12,7 @@ import { oidc } from "@/auth/oidc";
  * `0.0.0.0:3000`.
  */
 export function GET(request: NextRequest) {
+  if (noAuth()) return new Response(null, { status: 307, headers: { location: "/" } });
   const auth = oidc();
   // `loginPath` keeps local paths only.
   return NextResponse.redirect(new URL(auth.loginPath(request.nextUrl.searchParams.get("next") ?? "/"), auth.config.appUrl));

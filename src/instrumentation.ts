@@ -14,8 +14,13 @@ export async function register(): Promise<void> {
   // env) when sign-in is not configured: throws, naming what is missing
   // (OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET, APP_URL), rather than at
   // the first visit.
-  const { oidc } = await import("@/auth/oidc");
-  oidc();
+  // `noAuth()` itself throws when AUTH_MODE=none is set in production without
+  // ALLOW_NO_AUTH=1.
+  const { noAuth } = await import("@/auth/mode");
+  if (!noAuth()) {
+    const { oidc } = await import("@/auth/oidc");
+    oidc();
+  }
 
   const { ready } = await import("@/db");
 

@@ -1,4 +1,6 @@
 import { oidcProxy } from "oidc-app-auth/next";
+import { NextResponse } from "next/server";
+import { noAuth } from "@/auth/mode";
 import { isPublicPath, oidc } from "@/auth/oidc";
 
 let run: ((request: Request) => Promise<Response>) | undefined;
@@ -10,6 +12,8 @@ let run: ((request: Request) => Promise<Response>) | undefined;
  * routes get a 401 in JSON instead of a redirect.
  */
 export function proxy(request: Request): Promise<Response> {
+  // No sign-in mode (local look only, see `auth/mode.ts`): nothing to guard.
+  if (noAuth()) return Promise.resolve(NextResponse.next());
   run ??= oidcProxy(oidc(), { public: isPublicPath });
   return run(request);
 }

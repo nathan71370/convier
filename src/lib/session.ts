@@ -4,11 +4,12 @@ import { connection } from "next/server";
 import { currentSession } from "oidc-app-auth/next";
 import type { UserRow } from "@/db/schema";
 import { authUserIdFromSub, avatarPathFromPicture } from "@/auth/identity";
+import { localPerson, noAuth } from "@/auth/mode";
 import { oidc, photoUrl } from "@/auth/oidc";
 import { AccountLinkError, linkAccount } from "./accounts";
 
 /**
- * - `ok`          signed in (the provider only lets in people Convier is open to)
+ * - `ok`          signed in (the provider only lets in people Invitrr is open to)
  * - `signedOut`   no valid session
  * - `unavailable` the provider does not answer, or the identity it sent cannot
  *                 be used: fail closed
@@ -37,6 +38,14 @@ export const getAuthState = cache(async (): Promise<AuthState> => {
   // Request time only: `next build` must not prerender a page that reads the
   // session, and has no sign-in configuration to build `oidc()` with.
   await connection();
+
+  // No sign-in mode (local look only, see `auth/mode.ts`): one local person.
+  if (noAuth()) {
+    const local = localPerson();
+    const user = await linkAccount(local.authUserId, local.email, { pseudo: local.name, avatarPath: null });
+    return { status: "ok", user, pseudo: local.name, avatarSrc: null, isAdmin: false, accessToken: null };
+  }
+
   const auth = oidc();
   const check = await currentSession(auth);
   if (check.status === "unavailable") return { status: "unavailable" };
