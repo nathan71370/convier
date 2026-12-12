@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { deleteEvent, updateEvent } from "@/app/actions";
 import { AlbumButton } from "@/components/AlbumButton";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { CopyField } from "@/components/CopyField";
 import { GuestAdminList } from "@/components/GuestAdminList";
+import { PageTop } from "@/components/PageTop";
 import { EventForm } from "@/components/EventForm";
 import { ShareButton } from "@/components/ShareButton";
 import { listRsvps, requireOwnedEvent } from "@/lib/events";
@@ -39,41 +39,30 @@ export default async function ManagePage({
   const total = counts.yes + counts.maybe + counts.no;
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-10">
-      <nav className="mt-3 lg:mt-8" aria-label="Fil d'Ariane">
-        <Link
-          href={`/e/${event.slug}`}
-          className="text-ink-soft hover:text-vermilion inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold transition-colors"
-        >
-          <span aria-hidden>←</span> Retour à la page de l&apos;événement
-        </Link>
-      </nav>
+    <div className="col">
+      <PageTop back={{ href: `/e/${event.slug}`, label: <>Retour à la page de l&apos;événement</> }} />
 
-      <div className="animate-rise pt-4">
+      <div>
         <p className="eyebrow">Gérer l&apos;événement</p>
-        <h1
-          className="font-title mt-3 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight tracking-[-0.02em]"
-          style={{ fontVariationSettings: "'SOFT' 40, 'WONK' 1" }}
-        >
-          {event.title}
-        </h1>
-        <p className="text-ink-soft mt-2 text-sm">
-          <span className="text-yes font-semibold">
-            {counts.heads} présent{counts.heads > 1 ? "s" : ""}
+        <h1 className="title mt-1">{event.title}</h1>
+        {/* The app's one coloured element: how many people are coming. */}
+        <p className="text-muted mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span className="sticker">{counts.heads}</span>
+          <span className="text-ink font-semibold">
+            présent{counts.heads > 1 ? "s" : ""}
           </span>
-          {counts.heads > counts.yes
-            ? ` (dont ${counts.heads - counts.yes} accompagnant${counts.heads - counts.yes > 1 ? "s" : ""})`
-            : ""}{" "}
-          · {counts.maybe} peut-être · {counts.no} absent{counts.no > 1 ? "s" : ""}
+          <span>
+            {counts.heads > counts.yes
+              ? `(dont ${counts.heads - counts.yes} accompagnant${counts.heads - counts.yes > 1 ? "s" : ""}) `
+              : ""}
+            · {counts.maybe} peut-être · {counts.no} absent{counts.no > 1 ? "s" : ""}
+          </span>
         </p>
       </div>
 
-      <div className="mt-8 grid gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
-        <section
-          className="card animate-rise self-start p-5 sm:p-9"
-          style={{ animationDelay: "100ms" }}
-        >
-          <h2 className="eyebrow mb-6">Les informations</h2>
+      <div className="mt-8 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-12">
+        <section className="surface-block self-start sm:p-7">
+          <h2 className="subtitle mb-5">Les informations</h2>
           <EventForm
             action={updateEvent}
             submitLabel="Enregistrer"
@@ -96,9 +85,9 @@ export default async function ManagePage({
           />
         </section>
 
-        <div className="min-w-0 space-y-10">
+        <div className="min-w-0 space-y-9">
           {/* First on a phone: inviting people is why a host comes back here. */}
-          <section className="animate-rise" style={{ animationDelay: "120ms" }}>
+          <section>
             <CopyField
               label="Lien à partager"
               hint="celui que reçoivent tes invités"
@@ -108,39 +97,39 @@ export default async function ManagePage({
               url={publicUrl}
               title={event.title}
               label="Envoyer le lien"
-              className="btn-quiet mt-3"
+              className="btn btn-quiet mt-3"
             />
           </section>
 
-          <section className="animate-rise" style={{ animationDelay: "140ms" }}>
+          <section>
             <h2 className="eyebrow mb-2">Les réponses · {guests.length}</h2>
             <GuestAdminList guests={guests} slug={event.slug} />
           </section>
 
-          <section className="animate-rise" style={{ animationDelay: "150ms" }}>
+          <section>
             <h2 className="eyebrow mb-3">Album photo</h2>
             {event.immichShareUrl ? (
               <a
                 href={event.immichShareUrl}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="btn-quiet"
+                className="btn btn-quiet"
               >
                 Ouvrir l&apos;album ↗
               </a>
             ) : immichConfigured(readImmichConfig()) ? (
               <AlbumButton slug={event.slug} />
             ) : (
-              <p className="text-ink-faint text-sm">
+              <p className="text-muted text-sm">
                 Immich n&apos;est pas configuré sur ce serveur.
               </p>
             )}
           </section>
 
-          <form action={deleteEvent} className="border-(--rule) border-t pt-6">
+          <form action={deleteEvent} className="border-line border-t pt-6">
             <input type="hidden" name="slug" value={event.slug} />
             <h2 className="eyebrow">Zone sans retour</h2>
-            <p className="text-ink-soft mt-2 mb-4 text-sm text-pretty">
+            <p className="text-muted mt-2 mb-4 text-sm text-pretty">
               Supprimer l&apos;événement efface aussi{" "}
               {total === 0
                 ? "la conversation"
@@ -150,7 +139,7 @@ export default async function ManagePage({
             <ConfirmSubmit
               label="Supprimer l'événement"
               confirmLabel="Oui, supprimer définitivement"
-              className="border-no text-no hover:bg-no inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-bold transition-colors hover:text-(--surface)"
+              className="btn btn-danger-quiet"
             />
           </form>
         </div>

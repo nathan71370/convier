@@ -10,7 +10,7 @@ export function ServiceWorker() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {
-      // Sans service worker, Convier marche comme avant : rien à signaler.
+      // Sans service worker, Invitrr marche comme avant : rien à signaler.
     });
   }, []);
   return null;

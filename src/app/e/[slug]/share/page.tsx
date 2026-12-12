@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CopyField } from "@/components/CopyField";
+import { PageTop } from "@/components/PageTop";
 import { ShareButton } from "@/components/ShareButton";
 import { formatRange } from "@/lib/datetime";
 import { requireOwnedEvent } from "@/lib/events";
@@ -28,48 +29,42 @@ export default async function SharePage({
   const publicUrl = `${origin}/e/${event.slug}`;
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-5 pt-8 pb-24 sm:px-10 lg:pt-16">
-      <div className="animate-rise">
-        <p className="eyebrow text-vermilion">✦ C&apos;est créé</p>
-        <h1
-          className="font-title mt-4 text-[clamp(2rem,5vw,3rem)] leading-[1.05] tracking-[-0.02em] text-balance"
-          style={{ fontVariationSettings: "'SOFT' 40, 'WONK' 1" }}
-        >
-          {event.title}
-        </h1>
-        <p className="text-ink-soft mt-3 first-letter:uppercase">
+    <div className="col-narrow">
+      <PageTop back={{ href: "/", label: "Mes événements" }} />
+
+      <div>
+        <p className="eyebrow">C&apos;est créé</p>
+        <h1 className="title mt-1 text-balance">{event.title}</h1>
+        <p className="text-muted mt-2 first-letter:uppercase">
           {formatRange(event.startsAt, event.endsAt, event.allDay, event.timezone)}
         </p>
       </div>
 
-      <div
-        className="card animate-rise mt-8 space-y-8 p-5 sm:p-9"
-        style={{ animationDelay: "120ms" }}
-      >
+      <div className="surface-block mt-6 space-y-6 sm:p-7">
         <CopyField
           label="Lien à partager"
           hint="envoie-le à tes invités"
           value={publicUrl}
         />
 
-        <p className="text-ink-soft border-(--rule) border-l-2 py-1 pl-4 text-sm text-pretty">
+        <p className="aside text-pretty">
           Tes invités devront se connecter avec leur adresse e-mail pour
           répondre. C&apos;est ce qui leur permet de corriger leur réponse depuis
           un autre appareil, et à toi de savoir qui vient vraiment.
         </p>
 
-        <div className="border-(--rule) flex flex-wrap gap-3 border-t pt-6">
+        <div className="border-line flex flex-wrap gap-2 border-t pt-5">
           <ShareButton
             url={publicUrl}
             title={event.title}
             text={`${event.title} — ${formatRange(event.startsAt, event.endsAt, event.allDay, event.timezone)}`}
             label="Envoyer le lien"
-            className="btn-ink"
+            className="btn"
           />
-          <Link href={`/e/${event.slug}`} className="btn-quiet">
+          <Link href={`/e/${event.slug}`} className="btn btn-quiet">
             Voir la page de l&apos;événement
           </Link>
-          <Link href={`/e/${event.slug}/manage`} className="btn-quiet">
+          <Link href={`/e/${event.slug}/manage`} className="btn btn-quiet">
             Modifier
           </Link>
         </div>

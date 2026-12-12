@@ -58,7 +58,7 @@ export async function createEvent(
   _prev: FormState,
   form: FormData,
 ): Promise<FormState> {
-  // Avoir accès à Convier suffit pour organiser : le droit est porté par le
+  // Avoir accès à Invitrr suffit pour organiser : le droit est porté par le
   // SSO, et `requireUser` refuse quiconque ne l'a pas.
   const user = await requireUser("/");
 

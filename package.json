@@ -1,5 +1,5 @@
 {
-  "name": "event-scheduler",
+  "name": "invitrr",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -10,6 +10,7 @@
     "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
+    "@azrodorza/inkrr": "^0.4.3",
     "@libsql/client": "^0.18.0",
     "drizzle-orm": "^0.45.4",
     "nanoid": "^6.0.2",

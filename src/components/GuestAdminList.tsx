@@ -15,17 +15,11 @@ const LABELS: Record<RsvpStatus, string> = {
   no: "Absent",
 };
 
-const TINTS: Record<RsvpStatus, string> = {
-  yes: "var(--color-yes)",
-  maybe: "var(--color-maybe)",
-  no: "var(--color-no)",
-};
-
 function SaveButton({ dirty }: { dirty: boolean }) {
   const { pending } = useFormStatus();
   if (!dirty) return null;
   return (
-    <button type="submit" className="btn-ink animate-rise px-4 py-2 text-sm" disabled={pending}>
+    <button type="submit" className="btn btn-sm" disabled={pending}>
       {pending ? "…" : "Enregistrer"}
     </button>
   );
@@ -41,7 +35,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
   const dirty = status !== guest.status || plusOnes !== guest.plusOnes;
 
   return (
-    <li className="border-(--rule) border-t py-4 first:border-t-0">
+    <li className="border-line border-t py-4 first:border-t-0">
       <form action={action} className="flex flex-wrap items-center gap-x-3 gap-y-3">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="rsvpId" value={guest.id} />
@@ -50,16 +44,16 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
         <Avatar name={guest.name} photo={guest.photo} size={36} />
 
         <div className="min-w-[9rem] flex-1">
-          <p className="leading-tight font-bold">
+          <p className="leading-tight font-semibold">
             {guest.name}
             {guest.hostEditedAt ? (
-              <span className="text-ink-faint ml-2 text-xs font-normal">
+              <span className="text-muted ml-2 text-xs font-normal">
                 modifié par toi
               </span>
             ) : null}
           </p>
           {guest.message ? (
-            <p className="text-ink-soft text-sm text-pretty">« {guest.message} »</p>
+            <p className="text-muted text-sm text-pretty">« {guest.message} »</p>
           ) : null}
         </div>
 
@@ -71,8 +65,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
           name="status"
           value={status}
           onChange={(event) => setStatus(event.target.value as RsvpStatus)}
-          style={{ borderColor: TINTS[status], color: TINTS[status] }}
-          className="bg-(--surface) min-h-10 rounded-full border px-3 py-1.5 text-sm font-bold"
+          className="select-pill"
         >
           {(Object.keys(LABELS) as RsvpStatus[]).map((value) => (
             <option key={value} value={value}>
@@ -86,7 +79,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
             <button
               type="button"
               aria-label={`Un accompagnant de moins pour ${guest.name}`}
-              className="btn-quiet size-10 min-h-0 justify-center p-0"
+              className="btn btn-quiet btn-sm btn-round"
               onClick={() => setPlusOnes((n) => Math.max(0, n - 1))}
             >
               −
@@ -97,7 +90,7 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
             <button
               type="button"
               aria-label={`Un accompagnant de plus pour ${guest.name}`}
-              className="btn-quiet size-10 min-h-0 justify-center p-0"
+              className="btn btn-quiet btn-sm btn-round"
               onClick={() => setPlusOnes((n) => Math.min(MAX_PLUS_ONES, n + 1))}
             >
               +
@@ -111,13 +104,13 @@ function Row({ guest, slug }: { guest: RsvpView; slug: string }) {
           label="Retirer"
           confirmLabel="Retirer la réponse"
           formAction={removeGuestRsvp}
-          className="text-ink-soft hover:text-no inline-flex min-h-10 items-center text-sm underline underline-offset-4"
-          confirmClassName="border-no text-no inline-flex min-h-10 items-center rounded-full border px-3 text-sm font-bold"
+          className="link text-muted hover:text-danger min-h-10 font-medium"
+          confirmClassName="btn btn-sm btn-danger"
         />
       </form>
 
       {state.errors?.form ? (
-        <p className="text-no mt-1 text-sm font-semibold" role="alert">
+        <p className="text-danger mt-1 text-sm font-semibold" role="alert">
           {state.errors.form}
         </p>
       ) : null}
@@ -134,7 +127,7 @@ export function GuestAdminList({
 }) {
   if (guests.length === 0) {
     return (
-      <p className="text-ink-faint text-sm">
+      <p className="text-muted text-sm">
         Personne n&apos;a encore répondu.
       </p>
     );
@@ -147,7 +140,7 @@ export function GuestAdminList({
           <Row key={guest.id} guest={guest} slug={slug} />
         ))}
       </ul>
-      <p className="text-ink-faint mt-4 text-sm text-pretty">
+      <p className="text-muted mt-4 text-sm text-pretty">
         Changer une réponse ici la marque comme modifiée par toi, et la personne
         le voit sur sa page. Son mot reste intact : il ne t&apos;appartient pas
         de le réécrire.

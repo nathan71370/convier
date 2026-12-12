@@ -1,91 +1,35 @@
+/* Inkrr comes first, in its own cascade layer placed under Tailwind's
+   utilities: unlayered, its element rules (`p, h1, ul { margin: 0 }`) would
+   beat every utility, since unlayered styles win over layered ones. */
+@layer theme, base, inkrr, components, utilities;
+@import "@azrodorza/inkrr/index.css" layer(inkrr);
 @import "tailwindcss";
 
-@theme {
-  --color-paper: #f4ede0;
-  --color-paper-deep: #e9dfcd;
-  --color-paper-edge: #d9cdb6;
-  --color-ink: #1b1714;
-  --color-ink-soft: #6b5f52;
-  --color-ink-faint: #8f8170;
-  --color-vermilion: #c2452a;
-  --color-yes: #3d6b4c;
-  --color-maybe: #9a6f14;
-  --color-no: #a13c2b;
+/* The base look is Inkrr: neutral black and white, Bricolage Grotesque and
+   Figtree. ONE coloured element in this app: the number of people coming
+   (`--score`, the tilted `.sticker`), on an event's row, on its page and on
+   its manage page. Answers, states and buttons stay ink on paper.
+   Only the app's own tokens and screens are in this file. */
 
-  --font-title: var(--font-fraunces), Georgia, serif;
-  --font-sans: var(--font-karla), ui-sans-serif, system-ui, sans-serif;
+@theme inline {
+  /* No stock palette: the only colours are Inkrr's tokens. */
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
 
-  --radius-card: 2px;
-
-  --animate-rise: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  --animate-stamp: stamp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-
-  @keyframes stamp {
-    0% {
-      transform: scale(0.82) rotate(-6deg);
-      opacity: 0.4;
-    }
-    60% {
-      transform: scale(1.04) rotate(1deg);
-    }
-    100% {
-      transform: none;
-      opacity: 1;
-    }
-  }
+  --font-display: var(--display);
+  --font-sans: var(--body);
 }
 
-@layer base {
-  :root {
-    color-scheme: light;
-    --surface: var(--color-paper);
-    --surface-raised: #fbf7ef;
-    --text: var(--color-ink);
-    --text-soft: var(--color-ink-soft);
-    --rule: var(--color-paper-edge);
-    --rule-strong: #bfb199;
-    --field: rgb(27 23 20 / 0.035);
-    --field-focus: rgb(27 23 20 / 0.06);
-    --grain-opacity: 0.5;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --surface: #151210;
-      --surface-raised: #1e1a16;
-      --text: #ece2d2;
-      --text-soft: #a8998a;
-      --rule: #332c25;
-      --rule-strong: #564b3f;
-      /* The ink tones were mixed for paper. On the dark sheet they sink into
-         it, so secondary text and the three answers get lighter pigments. */
-      --color-ink-soft: #b0a191;
-      --color-ink-faint: #85786a;
-      --color-yes: #7dba90;
-      --color-maybe: #d6a646;
-      --color-no: #e07f6b;
-      --color-vermilion: #e0603f;
-      --field: rgb(236 226 210 / 0.05);
-      --field-focus: rgb(236 226 210 / 0.09);
-      --grain-opacity: 0.35;
-    }
-  }
-
+@layer components {
   html {
     -webkit-text-size-adjust: 100%;
-    scroll-behavior: smooth;
+    text-size-adjust: 100%;
   }
 
   /* No grey flash under the thumb: every control has its own pressed state. */
@@ -96,159 +40,529 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  body {
-    background-color: var(--surface);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 16px;
-    line-height: 1.6;
-    letter-spacing: 0.005em;
-    min-height: 100dvh;
-    position: relative;
+  button {
+    touch-action: manipulation;
   }
 
-  /* Paper grain. Fixed and non-interactive so it never shifts on scroll. */
-  body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: var(--grain-opacity);
-    mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.22'/%3E%3C/svg%3E");
-  }
-
-  @media (prefers-color-scheme: dark) {
-    body::before {
-      mix-blend-mode: screen;
-    }
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
   }
 
   ::selection {
-    background: var(--color-vermilion);
-    color: #fff;
+    background: var(--ink);
+    color: var(--paper);
   }
 
-  :focus-visible {
-    outline: 2px solid var(--color-vermilion);
-    outline-offset: 3px;
-  }
-
-  input,
-  textarea,
-  select,
-  button {
-    font: inherit;
-    color: inherit;
-  }
-}
-
-@layer components {
-  /* Small letterpressed labels above every field and section. */
-  .eyebrow {
-    font-size: 0.6875rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--text-soft);
-  }
-
-  /* A line to write on, with a faint wash so it reads as a place to type
-     before anyone has to guess. */
-  .field {
+  /* ---- frame ---- */
+  /* Content sits in a column, left-aligned beside the menu. */
+  .col {
     width: 100%;
-    min-height: 2.75rem;
-    background: var(--field);
-    border: 0;
-    border-bottom: 1.5px solid var(--rule-strong);
-    border-radius: 6px 6px 0 0;
-    padding: 0.6rem 0.75rem 0.55rem;
-    transition:
-      border-color 0.2s ease,
-      background-color 0.2s ease;
+    max-width: 1040px;
   }
 
-  .field:hover {
-    border-color: var(--text-soft);
+  .col-narrow {
+    width: 100%;
+    max-width: 640px;
   }
 
-  .field:focus {
-    outline: none;
-    border-color: var(--color-vermilion);
-    background: var(--field-focus);
+  .top {
+    align-items: center;
   }
 
-  .field::placeholder {
-    color: var(--color-ink-faint);
+  .top h1 {
+    margin-right: auto;
   }
 
-  /* The card is a printed invitation: hairline rule, soft lift, no rounding. */
-  .card {
-    background: var(--surface-raised);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius-card);
-    box-shadow:
-      0 1px 0 rgb(0 0 0 / 0.02),
-      0 18px 40px -28px rgb(27 23 20 / 0.45);
+  .top .top-tools {
+    margin-left: auto;
   }
 
-  .btn-ink {
+  .back {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    min-height: 2.75rem;
-    background: var(--text);
-    color: var(--surface);
-    padding: 0.85rem 1.6rem;
-    border: 0;
-    border-radius: 999px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    transition:
-      transform 0.15s ease,
-      opacity 0.15s ease;
+    gap: 6px;
+    min-height: 38px;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 14px;
   }
 
-  .btn-ink:hover:not(:disabled) {
-    transform: translateY(-1px);
+  .back:hover {
+    color: var(--ink);
   }
 
-  .btn-ink:active:not(:disabled) {
-    transform: scale(0.97);
+  /* Signed out, or the provider is down: no menu, the name and the tools. */
+  .solo {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 20px clamp(16px, 3vw, 40px) calc(32px + env(safe-area-inset-bottom));
   }
 
-  .btn-ink:disabled {
-    opacity: 0.5;
+  .solo-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .solo-top .wordmark {
+    display: block;
+    padding: 0;
+    margin-right: auto;
+  }
+
+  /* The menu's last entry is the person: the base sizes its picture. */
+  .nav-me span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    /* Three entries of the same weight in the tab bar. */
+    .nav-me {
+      flex: 0 0 25%;
+      min-width: 0;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-me[aria-current="page"] {
+      background: none;
+    }
+  }
+
+  /* ---- type ---- */
+  .title {
+    font: 800 clamp(26px, 3.2vw, 36px) / 1.05 var(--display);
+    letter-spacing: -0.03em;
+  }
+
+  .title-xl {
+    font: 800 clamp(32px, 5.4vw, 52px) / 1.02 var(--display);
+    letter-spacing: -0.03em;
+  }
+
+  .subtitle {
+    font: 700 19px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+  }
+
+  /* Small label above a field or a section. */
+  .eyebrow {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .hint {
+    font-weight: 400;
+  }
+
+  /* ---- controls ---- */
+  .btn {
+    min-height: 44px;
+    transition: opacity 0.15s ease;
+  }
+
+  .btn:disabled {
     cursor: progress;
   }
 
-  .btn-quiet {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 2.75rem;
-    padding: 0.6rem 1.1rem;
-    border: 1px solid var(--rule);
-    border-radius: 999px;
+  .btn-quiet:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  .btn-sm {
+    min-height: 38px;
+  }
+
+  /* − and + of the companions counter. */
+  .btn-round {
+    width: 44px;
+    padding: 0;
+    font-size: 18px;
+  }
+
+  .btn-round:disabled {
+    cursor: default;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: var(--paper);
+  }
+
+  .btn-danger-quiet {
     background: transparent;
-    cursor: pointer;
-    font-size: 0.875rem;
+    border: 1px solid var(--danger);
+    color: var(--danger);
+  }
+
+  .btn-danger-quiet:hover {
+    background: var(--danger);
+    color: var(--paper);
+  }
+
+  .field {
+    min-height: 44px;
+    transition: border-color 0.15s ease;
+  }
+
+  .field:hover {
+    border-color: var(--muted);
+  }
+
+  .field:focus {
+    border-color: var(--ink);
+    outline: none;
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+
+  .field-title {
+    font: 700 21px / 1.25 var(--display);
+    letter-spacing: -0.01em;
+  }
+
+  /* A field on a panel would vanish into it: it goes back to paper. */
+  .surface-block .field,
+  .surface-block .btn-quiet,
+  .surface-block .choice,
+  .surface-block .copy {
+    background: var(--paper);
+  }
+
+  .select-pill {
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    font-size: 14px;
     font-weight: 600;
+  }
+
+  .select-pill:hover {
+    border-color: var(--ink);
+  }
+
+  /* The link to copy, with its button. */
+  .copy {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 5px 5px 5px 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  /* An aside inside the flow: a rule on the left, nothing more. */
+  .aside {
+    padding: 6px 0 6px 14px;
+    border-left: 2px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* ---- an event in a list ---- */
+  .event-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px 12px 12px;
+    border: 1px solid transparent;
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .event-row:hover {
+    border-color: var(--line);
+  }
+
+  .event-row[data-past] {
+    opacity: 0.7;
+  }
+
+  .event-row[data-past]:hover {
+    opacity: 1;
+  }
+
+  .event-day {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    width: 54px;
+    height: 64px;
+    border-radius: 10px;
+    background: var(--sunk);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.15;
+  }
+
+  .event-day b {
+    font: 800 24px / 1 var(--display);
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .event-name {
+    font: 700 18px / 1.25 var(--display);
+    letter-spacing: -0.01em;
+  }
+
+  .event-meta {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .event-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 12px;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* The number of people coming, with its word underneath. */
+  .event-heads {
+    display: grid;
+    justify-items: center;
+    gap: 5px;
+    min-width: 56px;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .tag {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  /* ---- answering ---- */
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 10px 16px 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    font-weight: 600;
+    text-align: left;
     transition:
-      border-color 0.18s ease,
-      transform 0.18s ease;
+      border-color 0.15s ease,
+      opacity 0.15s ease;
   }
 
-  .btn-quiet:hover {
-    border-color: var(--text-soft);
-    transform: translateY(-1px);
+  .choice:hover {
+    border-color: var(--ink);
   }
 
-  .btn-quiet:active {
-    transform: scale(0.97);
+  .choice[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .choice[data-dim] {
+    opacity: 0.6;
+  }
+
+  .choice[data-dim]:hover {
+    opacity: 1;
+  }
+
+  .choice-mark,
+  .mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .choice-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+
+  .choice[aria-pressed="true"] .choice-mark {
+    background: var(--paper);
+    border-color: var(--paper);
+    color: var(--ink);
+    animation: mark-in 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  /* Present, maybe, absent without colour: full, dashed, hollow. */
+  .mark {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+
+  .mark[data-status="yes"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+
+  .mark[data-status="maybe"] {
+    border-style: dashed;
+  }
+
+  .mark[data-status="no"] {
+    color: var(--muted);
+  }
+
+  @keyframes mark-in {
+    from {
+      transform: scale(0.7);
+    }
+  }
+
+  /* The headline count beside the guest list. */
+  .heads {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    font: 700 21px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+  }
+
+  .heads .sticker {
+    font-size: 21px;
+    padding: 7px 11px 6px;
+  }
+
+  .heads small {
+    font: 500 14px var(--body);
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+
+  /* ---- people ---- */
+  .avatar-photo {
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .avatar {
+    flex: none;
+  }
+
+  /* The viewer's own line in a guest list. */
+  .avatar-mine {
+    box-shadow:
+      0 0 0 2px var(--paper),
+      0 0 0 4px var(--ink);
+  }
+
+  /* ---- conversation ---- */
+  .day-rule {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .day-rule::before,
+  .day-rule::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--muted);
+  }
+
+  .icon-btn:hover {
+    color: var(--ink);
+    background: var(--sunk);
+  }
+
+  .reactions-picker {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+  }
+
+  .reactions-picker button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    font-size: 20px;
+  }
+
+  .reactions-picker button:hover {
+    background: var(--sunk);
+  }
+
+  .chip {
+    min-height: 32px;
+    color: var(--ink);
+  }
+
+  .chip[aria-pressed="true"] {
+    color: var(--paper);
+  }
+
+  /* ---- the three steps of the first visit ---- */
+  .steps {
+    display: grid;
+    gap: 18px;
+  }
+
+  .steps li {
+    display: flex;
+    gap: 16px;
+  }
+
+  .steps b:first-child {
+    font: 800 22px / 1 var(--display);
+    letter-spacing: -0.03em;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
 }
 

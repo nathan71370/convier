@@ -1,6 +1,7 @@
 import { createEvent } from "./actions";
 import { EventCard } from "@/components/EventCard";
 import { EventForm } from "@/components/EventForm";
+import { PageTop } from "@/components/PageTop";
 import { listMyEvents } from "@/lib/events";
 import { requestTime } from "@/lib/clock";
 import { AuthProblem } from "@/components/AuthProblem";
@@ -54,10 +55,7 @@ export default async function HomePage({
   );
 
   const notice = deleted ? (
-    <p
-      role="status"
-      className="border-(--rule) text-ink-soft animate-rise mt-6 border-l-2 py-2 pl-4 text-sm"
-    >
+    <p role="status" className="note mb-5">
       L&apos;événement a été supprimé. Le lien partagé ne mène plus nulle part.
     </p>
   ) : null;
@@ -66,25 +64,19 @@ export default async function HomePage({
   // the list takes the front of the page and the form waits beside it.
   if (hasEvents) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-10">
+      <div className="col">
+        <PageTop title="Tes événements" />
         {notice}
 
-        <div className="grid gap-12 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:pt-14">
-          <section className="animate-rise min-w-0">
-            <h1
-              className="font-title text-[clamp(2rem,6vw,3rem)] leading-none tracking-[-0.02em]"
-              style={{ fontVariationSettings: "'SOFT' 40, 'WONK' 1" }}
-            >
-              Tes événements
-            </h1>
-
-            <h2 className="eyebrow mt-8 mb-4">À venir · {mine.upcoming.length}</h2>
+        <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+          <section className="min-w-0">
+            <h2 className="eyebrow mb-3">À venir · {mine.upcoming.length}</h2>
             {mine.upcoming.length === 0 ? (
-              <p className="text-ink-soft border-(--rule) border-l-2 py-2 pl-4 text-sm">
+              <p className="aside">
                 Rien de prévu pour l&apos;instant. Lance la prochaine soirée.
               </p>
             ) : (
-              <ul className="space-y-3">
+              <ul className="grid gap-2">
                 {mine.upcoming.map((entry) => (
                   <li key={entry.event.id}>
                     <EventCard entry={entry} now={now} />
@@ -94,14 +86,14 @@ export default async function HomePage({
             )}
 
             {mine.past.length > 0 ? (
-              <details className="group mt-10">
-                <summary className="eyebrow hover:text-vermilion flex min-h-11 cursor-pointer list-none items-center gap-2 transition-colors [&::-webkit-details-marker]:hidden">
+              <details className="group mt-8">
+                <summary className="eyebrow hover:text-ink flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
                   <span className="transition-transform group-open:rotate-90" aria-hidden>
                     ›
                   </span>
                   Déjà passés · {mine.past.length}
                 </summary>
-                <ul className="mt-3 space-y-3">
+                <ul className="mt-2 grid gap-2">
                   {mine.past.map((entry) => (
                     <li key={entry.event.id}>
                       <EventCard entry={entry} now={now} past />
@@ -112,12 +104,8 @@ export default async function HomePage({
             ) : null}
           </section>
 
-          <section
-            id="creer"
-            className="card animate-rise scroll-mt-6 self-start p-6 sm:p-9"
-            style={{ animationDelay: "120ms" }}
-          >
-            <h2 className="eyebrow text-vermilion mb-6">✦ Nouvel événement</h2>
+          <section id="creer" className="surface-block scroll-mt-6 self-start sm:p-7">
+            <h2 className="subtitle mb-5">Nouvel événement</h2>
             {form}
           </section>
         </div>
@@ -126,55 +114,40 @@ export default async function HomePage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-10">
-      {notice}
-
-      <section className="animate-rise grid gap-12 pt-8 pb-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-20 lg:pt-20">
-        <div className="max-w-xl">
-          <p className="eyebrow">Invitations · un lien · une réponse</p>
-          <h1
-            className="font-title mt-5 text-[clamp(2.6rem,7vw,4.4rem)] leading-[0.95] tracking-[-0.02em]"
-            style={{ fontVariationSettings: "'SOFT' 40, 'WONK' 1" }}
-          >
+    <div className="col">
+      <PageTop
+        title={
+          <>
             Un lien.
             <br />
-            <span className="text-vermilion italic">Tout le monde</span>
-            <br />
-            répond.
-          </h1>
-          <p className="text-ink-soft mt-7 text-lg leading-relaxed text-balance">
+            Tout le monde répond.
+          </>
+        }
+      />
+      {notice}
+
+      <section className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
+        <div className="max-w-xl">
+          <p className="text-muted text-[17px] text-balance">
             Crée ton événement en trente secondes, envoie le lien. Tes invités
             disent s&apos;ils viennent, l&apos;ajoutent à leur agenda d&apos;un
             clic, et retrouvent leur réponse depuis n&apos;importe quel appareil.
           </p>
 
-          <ol className="mt-12 space-y-6">
-            {STEPS.map(([number, title, detail], index) => (
-              <li
-                key={number}
-                className="animate-rise flex gap-5"
-                style={{ animationDelay: `${120 + index * 90}ms` }}
-              >
-                <span
-                  className="font-title text-vermilion/70 text-2xl leading-none"
-                  aria-hidden
-                >
-                  {number}
-                </span>
+          <ol className="steps mt-8">
+            {STEPS.map(([number, title, detail]) => (
+              <li key={number}>
+                <b aria-hidden>{number}</b>
                 <span>
-                  <strong className="block font-bold">{title}</strong>
-                  <span className="text-ink-soft text-sm">{detail}</span>
+                  <strong className="block font-semibold">{title}</strong>
+                  <span className="text-muted text-sm">{detail}</span>
                 </span>
               </li>
             ))}
           </ol>
         </div>
 
-        <div
-          id="creer"
-          className="card animate-rise scroll-mt-6 self-start p-6 sm:p-9"
-          style={{ animationDelay: "160ms" }}
-        >
+        <div id="creer" className="surface-block scroll-mt-6 self-start sm:p-7">
           {form}
         </div>
       </section>

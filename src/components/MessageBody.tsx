@@ -7,7 +7,7 @@ import { linkify } from "@/lib/linkify";
  */
 export function MessageBody({ body }: { body: string }) {
   return (
-    <p className="leading-relaxed whitespace-pre-wrap">
+    <p className="whitespace-pre-wrap">
       {linkify(body).map((segment, index) =>
         segment.type === "link" ? (
           <a
@@ -15,7 +15,7 @@ export function MessageBody({ body }: { body: string }) {
             href={segment.value}
             target="_blank"
             rel="noreferrer noopener"
-            className="decoration-vermilion/50 hover:decoration-vermilion break-all underline decoration-1 underline-offset-2"
+            className="decoration-muted hover:decoration-ink break-all underline decoration-1 underline-offset-2"
           >
             {segment.value}
           </a>

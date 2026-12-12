@@ -37,24 +37,13 @@ export function CopyField({
     <div>
       <p className="eyebrow flex items-baseline gap-2">
         {label}
-        {hint ? (
-          <span className="text-ink-faint font-normal tracking-normal normal-case">
-            {hint}
-          </span>
-        ) : null}
+        {hint ? <span className="hint">{hint}</span> : null}
       </p>
-      <div
-        className={`border-(--rule) mt-2 flex items-center gap-3 rounded-full border py-1.5 pr-1.5 pl-4 ${
-          tone === "secret" ? "border-dashed" : ""
-        }`}
-      >
-        <code
-          id={`copy-${label}`}
-          className="min-w-0 flex-1 truncate font-mono text-[0.8rem]"
-        >
+      <div className={`copy ${tone === "secret" ? "border-dashed" : ""}`}>
+        <code id={`copy-${label}`} className="min-w-0 flex-1 truncate font-mono text-[13px]">
           {value}
         </code>
-        <button type="button" onClick={() => void copy()} className="btn-ink min-h-10 shrink-0 px-4 py-2 text-sm">
+        <button type="button" onClick={() => void copy()} className="btn btn-sm shrink-0">
           {copied ? "Copié ✓" : "Copier"}
         </button>
       </div>

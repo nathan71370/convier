@@ -8,7 +8,7 @@ import { FieldError } from "./Field";
 function Submit() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn-quiet" disabled={pending}>
+    <button type="submit" className="btn btn-quiet" disabled={pending}>
       {pending ? "Création en cours…" : "Créer l'album photo partagé"}
     </button>
   );
@@ -22,7 +22,7 @@ export function AlbumButton({ slug }: { slug: string }) {
     <form action={action} className="space-y-2">
       <input type="hidden" name="slug" value={slug} />
       <Submit />
-      <p className="text-ink-soft text-sm text-pretty">
+      <p className="text-muted text-sm text-pretty">
         Un album Immich sera créé et son lien affiché sur la page de
         l&apos;événement. Tes invités pourront y déposer leurs photos.
       </p>

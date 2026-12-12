@@ -1,7 +1,7 @@
 export function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <p className="text-no mt-1.5 text-[0.8rem] font-semibold" role="alert">
+    <p className="text-danger mt-1.5 text-[13px] font-semibold" role="alert">
       {message}
     </p>
   );
@@ -19,11 +19,7 @@ export function Label({
   return (
     <label htmlFor={htmlFor} className="eyebrow flex items-baseline gap-2">
       {children}
-      {hint ? (
-        <span className="text-ink-faint font-normal tracking-normal normal-case">
-          {hint}
-        </span>
-      ) : null}
+      {hint ? <span className="hint">{hint}</span> : null}
     </label>
   );
 }

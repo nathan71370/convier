@@ -10,7 +10,7 @@ export function ShareButton({
   url,
   title,
   text,
-  className = "btn-quiet",
+  className = "btn btn-quiet",
   label = "Partager",
 }: {
   url: string;

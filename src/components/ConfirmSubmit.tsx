@@ -13,7 +13,7 @@ export function ConfirmSubmit({
   confirmLabel,
   formAction,
   className,
-  confirmClassName = "border-no bg-no inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-bold text-(--surface)",
+  confirmClassName = "btn btn-danger",
 }: {
   label: string;
   confirmLabel: string;
@@ -40,7 +40,7 @@ export function ConfirmSubmit({
   }
 
   return (
-    <span className="animate-rise inline-flex flex-wrap items-center gap-2">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <button
         type="submit"
         formAction={formAction}
@@ -54,7 +54,7 @@ export function ConfirmSubmit({
         type="button"
         onClick={() => setArmed(false)}
         disabled={pending}
-        className="text-ink-soft inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4"
+        className="link text-muted min-h-11 px-2"
       >
         Annuler
       </button>

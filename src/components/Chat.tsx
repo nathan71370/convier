@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { type ChatState, deleteMessage, postMessage, toggleReaction } from "@/app/chat-actions";
 import { Avatar } from "./Avatar";
@@ -38,10 +38,17 @@ function dayLabel(ts: number): string {
   return DAY.format(ts);
 }
 
+const noop = () => () => {};
+
+/** False on the server and while hydrating, true afterwards. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(noop, () => true, () => false);
+}
+
 function Send() {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn-ink min-h-11 px-5 py-2.5 text-sm" disabled={pending}>
+    <button type="submit" className="btn" disabled={pending}>
       {pending ? "…" : "Envoyer"}
     </button>
   );
@@ -58,6 +65,7 @@ function Message({
   canModerate: boolean;
   onChanged: () => void;
 }) {
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   /** Deleting asks once, in place: the cross sits a thumb away from the smiley. */
   const [confirming, setConfirming] = useState(false);
@@ -92,27 +100,31 @@ function Message({
 
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-bold">{message.author}</span>
-          <span className="text-ink-faint text-xs tabular-nums">
-            {formatTime(message.createdAt)}
+          <span className="font-semibold">{message.author}</span>
+          {/* The hour is the reader's, not the server's: it is written once the
+              page runs in the browser, so both render the same HTML. A mismatch
+              makes React rebuild the page, which also drops the theme set on
+              <html> before first paint. */}
+          <span className="text-muted text-xs tabular-nums">
+            {hydrated ? formatTime(message.createdAt) : ""}
           </span>
 
           {/* Kept in the flow rather than absolutely positioned: a touch screen
               has no hover, so these must be reachable by tapping. */}
-          <span className="-my-2 ml-auto flex items-center opacity-70 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          <span className="-my-2 ml-auto flex items-center">
             {confirming ? (
               <>
                 <button
                   type="button"
                   onClick={() => void remove()}
-                  className="text-no animate-rise inline-flex min-h-10 items-center px-2 text-xs font-bold underline underline-offset-4"
+                  className="link text-danger min-h-10 px-2 text-[13px]"
                 >
                   Supprimer ?
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirming(false)}
-                  className="text-ink-soft inline-flex min-h-10 items-center px-2 text-xs font-semibold"
+                  className="link text-muted min-h-10 px-2 text-[13px]"
                 >
                   Non
                 </button>
@@ -124,7 +136,7 @@ function Message({
                   onClick={() => setOpen((value) => !value)}
                   aria-label="Réagir à ce message"
                   aria-expanded={open}
-                  className="text-ink-soft hover:text-vermilion flex size-10 items-center justify-center text-lg"
+                  className="icon-btn text-lg"
                 >
                   ☺
                 </button>
@@ -133,7 +145,7 @@ function Message({
                     type="button"
                     onClick={() => setConfirming(true)}
                     aria-label="Supprimer ce message"
-                    className="text-ink-soft hover:text-no flex size-10 items-center justify-center text-sm"
+                    className="icon-btn text-sm"
                   >
                     ✕
                   </button>
@@ -146,14 +158,13 @@ function Message({
         <MessageBody body={message.body} />
 
         {open ? (
-          <div className="border-(--rule) bg-(--surface-raised) animate-rise mt-1.5 inline-flex flex-wrap gap-0.5 rounded-full border p-1">
+          <div className="reactions-picker">
             {REACTIONS.map((emoji) => (
               <button
                 key={emoji}
                 type="button"
                 onClick={() => void react(emoji)}
                 aria-label={`Réagir avec ${emoji}`}
-                className="hover:bg-(--surface) flex size-10 items-center justify-center rounded-full text-xl"
               >
                 {emoji}
               </button>
@@ -169,11 +180,7 @@ function Message({
                 type="button"
                 onClick={() => void react(group.emoji)}
                 aria-pressed={group.mine}
-                className={`flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-sm transition-colors ${
-                  group.mine
-                    ? "border-vermilion text-vermilion"
-                    : "border-(--rule) hover:border-ink-faint"
-                }`}
+                className="chip"
               >
                 <span>{group.emoji}</span>
                 <span className="text-xs tabular-nums">{group.count}</span>
@@ -195,6 +202,7 @@ export function Chat({
   initial: Conversation;
   canModerate: boolean;
 }) {
+  const hydrated = useHydrated();
   const [conversation, setConversation] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const versionRef = useRef(initial.version);
@@ -213,7 +221,8 @@ export function Chat({
   useEffect(() => {
     const list = listRef.current;
     if (list && followRef.current) list.scrollTop = list.scrollHeight;
-  }, [conversation]);
+    // `hydrated`: the day separators come in then and make the list taller.
+  }, [conversation, hydrated]);
 
   const refresh = useCallback(async () => {
     try {
@@ -281,9 +290,9 @@ export function Chat({
   }
 
   return (
-    <div className="card p-5 sm:p-8">
+    <div className="surface-block sm:p-7">
       {conversation.messages.length === 0 ? (
-        <p className="text-ink-soft text-sm">
+        <p className="text-muted text-sm">
           Rien encore. Pose la première question — qui ramène quoi, à quelle
           heure vous arrivez.
         </p>
@@ -297,17 +306,16 @@ export function Chat({
         >
           {conversation.messages.map((message, index) => {
             const previous = conversation.messages[index - 1];
-            const newDay = !previous || dayKey(previous.createdAt) !== dayKey(message.createdAt);
+            // Days are cut in the reader's time zone, hence only in the browser.
+            const newDay =
+              hydrated && (!previous || dayKey(previous.createdAt) !== dayKey(message.createdAt));
             return (
               <Fragment key={message.id}>
                 {newDay ? (
                   <li
-                    className="eyebrow flex items-center gap-3 first-letter:uppercase"
-                    suppressHydrationWarning
+                    className="eyebrow day-rule first-letter:uppercase"
                   >
-                    <span className="bg-(--rule) h-px flex-1" aria-hidden />
                     {dayLabel(message.createdAt)}
-                    <span className="bg-(--rule) h-px flex-1" aria-hidden />
                   </li>
                 ) : null}
                 <Message
@@ -326,7 +334,7 @@ export function Chat({
         ref={formRef}
         action={send}
         className={`flex items-end gap-3 ${
-          conversation.messages.length === 0 ? "mt-4" : "border-(--rule) mt-6 border-t pt-5"
+          conversation.messages.length === 0 ? "mt-4" : "border-line mt-6 border-t pt-5"
         }`}
       >
         <input type="hidden" name="slug" value={slug} />
@@ -355,7 +363,7 @@ export function Chat({
       </form>
 
       {error ? (
-        <p className="text-no mt-2 text-sm font-semibold" role="alert">
+        <p className="text-danger mt-2 text-sm font-semibold" role="alert">
           {error}
         </p>
       ) : null}

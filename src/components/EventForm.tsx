@@ -33,7 +33,7 @@ type Props = {
 function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className="btn-ink w-full sm:w-auto" disabled={pending}>
+    <button type="submit" className="btn w-full sm:w-auto" disabled={pending}>
       {pending ? "Un instant…" : label}
     </button>
   );
@@ -79,7 +79,7 @@ export function EventForm({
   }
 
   return (
-    <form action={formAction} className="space-y-7">
+    <form action={formAction} className="space-y-5">
       {Object.entries(hidden ?? {}).map(([key, value]) => (
         <input key={key} type="hidden" name={key} value={value} />
       ))}
@@ -95,13 +95,13 @@ export function EventForm({
           maxLength={120}
           autoComplete="off"
           placeholder="Crémaillère samedi"
-          className="field font-title mt-1 text-2xl leading-snug sm:text-3xl"
-          style={{ fontVariationSettings: "'SOFT' 30, 'WONK' 1" }}
+          className="field field-title mt-1.5"
+         
         />
         <FieldError message={errors.title} />
       </div>
 
-      {/* One per line: side by side, the card is too narrow for a date and
+      {/* One per line: side by side, the block is too narrow for a date and
           its hour, and the end of the address disappears. */}
       <div>
         <Label htmlFor={`${id}-start`}>Quand</Label>
@@ -117,13 +117,13 @@ export function EventForm({
               required
             />
           </div>
-          <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+          <label className="mt-1.5 flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
             <input
               type="checkbox"
               name="allDay"
               checked={allDay}
               onChange={(event) => switchAllDay(event.target.checked)}
-              className="accent-vermilion size-5"
+              className="accent-ink size-5"
             />
             Journée entière
           </label>
@@ -142,7 +142,7 @@ export function EventForm({
           maxLength={200}
           autoComplete="off"
           placeholder="12 rue des Lilas, Lyon"
-          className="field mt-1"
+          className="field mt-1.5"
         />
         <FieldError message={errors.location} />
       </div>
@@ -158,13 +158,13 @@ export function EventForm({
           rows={3}
           maxLength={2000}
           placeholder="On commence par l'apéro, ramenez ce que vous voulez boire."
-          className="field mt-1 resize-y"
+          className="field mt-1.5 resize-y"
         />
         <FieldError message={errors.description} />
       </div>
 
       {showExtras ? (
-        <div className="border-(--rule) grid gap-6 border-l-2 pl-4">
+        <div className="border-line grid gap-5 border-l-2 pl-4">
           <div className="min-w-0">
             <Label htmlFor={`${id}-end`} hint="facultatif">
               Fin
@@ -197,18 +197,18 @@ export function EventForm({
         <button
           type="button"
           onClick={() => setShowExtras(true)}
-          className="text-ink-soft hover:text-vermilion inline-flex min-h-11 items-center text-left text-sm font-semibold underline underline-offset-4 transition-colors"
+          className="link text-muted hover:text-ink min-h-11 text-left"
         >
           + Heure de fin, date limite de réponse
         </button>
       )}
 
       {offerAlbum ? (
-        <label className="border-(--rule) flex cursor-pointer items-start gap-3 border-l-2 py-1 pl-4 text-sm">
-          <input type="checkbox" name="immichAlbum" className="accent-vermilion mt-0.5 size-5" />
+        <label className="border-line flex cursor-pointer items-start gap-3 border-l-2 py-1 pl-4 text-sm">
+          <input type="checkbox" name="immichAlbum" className="accent-ink mt-0.5 size-5" />
           <span>
-            <strong className="block font-bold">Créer un album photo partagé</strong>
-            <span className="text-ink-soft">
+            <strong className="block font-semibold">Créer un album photo partagé</strong>
+            <span className="text-muted">
               Un album Immich est créé et son lien affiché sur la page. Tes invités
               pourront y déposer leurs photos sans avoir de compte.
             </span>
@@ -218,10 +218,10 @@ export function EventForm({
 
       <FieldError message={errors.form} />
 
-      <div className="flex flex-wrap items-center gap-4 pt-2">
+      <div className="flex flex-wrap items-center gap-4 pt-1">
         <Submit label={submitLabel} />
         {state.ok ? (
-          <span className="text-yes animate-stamp text-sm font-bold" role="status">
+          <span className="text-sm font-semibold" role="status">
             ✓ Modifications enregistrées
           </span>
         ) : null}

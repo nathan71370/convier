@@ -68,7 +68,7 @@ export function DateTimeField({
   }
 
   return (
-    <div className="relative mt-1">
+    <div className="relative mt-1.5">
       <input type="hidden" name={name} value={value} />
 
       <input
@@ -83,14 +83,13 @@ export function DateTimeField({
         aria-invalid={wrong || undefined}
         aria-describedby={wrong ? `${id}-error` : undefined}
         className="field pr-11 tabular-nums"
-        style={wrong ? { borderColor: "var(--color-no)" } : undefined}
       />
 
       <button
         type="button"
         onClick={openPicker}
         aria-label="Ouvrir le calendrier"
-        className="text-ink-soft hover:text-vermilion absolute top-0.5 right-0.5 flex size-11 items-center justify-center transition-colors"
+        className="text-muted hover:text-ink absolute top-0 right-0 flex size-11 items-center justify-center"
       >
         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden>
           <rect
@@ -125,7 +124,7 @@ export function DateTimeField({
       />
 
       {wrong ? (
-        <p id={`${id}-error`} className="text-no mt-1.5 text-[0.8rem] font-semibold">
+        <p id={`${id}-error`} className="text-danger mt-1.5 text-[13px] font-semibold">
           Date incorrecte
         </p>
       ) : null}
