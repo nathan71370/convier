@@ -32,9 +32,10 @@ function EventList({ events, empty }: { events: EventRow[]; empty: string }) {
   );
 }
 
-/** Là où vivent le pseudo et la photo, pour toutes les applications. */
-function dashboardUrl(): string {
-  return (process.env.DASHBOARD_URL ?? "https://dashboard.limperiam.com").replace(/\/+$/, "");
+/** Where the display name and photo are changed, when the instance has such a place. */
+function dashboardUrl(): string | null {
+  const url = (process.env.DASHBOARD_URL ?? "").trim().replace(/\/+$/, "");
+  return url || null;
 }
 
 export default async function ProfilePage() {
@@ -43,6 +44,7 @@ export default async function ProfilePage() {
     return <AuthProblem />;
   }
   const user = auth.user;
+  const dashboard = dashboardUrl();
   const now = requestTime();
 
   const [hosted, answered] = await Promise.all([
@@ -66,13 +68,15 @@ export default async function ProfilePage() {
           editing them here would create a second identity that drifts. */}
       <div className="surface-block mt-6">
         <p className="text-muted text-pretty">
-          Ton pseudo et ta photo sont ceux de ton compte limperiam : les changer
-          sur le tableau de bord les change aussi ici, et dans toutes tes
-          applications.
+          Ton pseudo et ta photo sont ceux de ton compte : les changer{" "}
+          {dashboard ? "sur le tableau de bord" : "chez ton fournisseur de connexion"} les change
+          aussi ici, et dans toutes tes applications.
         </p>
-        <a href={dashboardUrl()} className="btn btn-quiet mt-4">
-          Changer mon pseudo ou ma photo ↗
-        </a>
+        {dashboard && (
+          <a href={dashboard} className="btn btn-quiet mt-4">
+            Changer mon pseudo ou ma photo ↗
+          </a>
+        )}
       </div>
 
       <section className="mt-9">

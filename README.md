@@ -327,7 +327,8 @@ In the Stack's **Environment** field — Komodo writes it to a `.env` that it
 passes to compose via `--env-file`:
 
 ```
-CONVIER_HOST=convier.example.com
+CONVIER_HOST=invitrr.example.com
+OIDC_ISSUER=https://auth.example.com
 IMMICH_URL=...
 IMMICH_API_KEY=...
 ```
@@ -339,9 +340,9 @@ OIDC_CLIENT_SECRET=...
 `OIDC_CLIENT_SECRET` is required: without it, compose refuses to start the
 Stack. It is the secret of the `convier` client declared with the provider,
 with the redirect address `https://<CONVIER_HOST>/auth/callback` and the
-post-logout address `https://<CONVIER_HOST>/`. The other sign-in variables
-have default values that match production (`APP_URL` derived from
-`CONVIER_HOST`, provider `https://auth.example.com`, client `convier`).
+post-logout address `https://<CONVIER_HOST>/`. `OIDC_ISSUER` (the provider's public address, `https://auth.example.com`) is
+required too. The other sign-in variables have default values (`APP_URL`
+derived from `CONVIER_HOST`, client `convier`).
 Invitrr reaches the provider through its public address only.
 
 This host name feeds both the Traefik routing rule and `SITE_URL`, the public
@@ -390,7 +391,7 @@ change.
 | `OIDC_ISSUER` | the OpenID Connect provider, at its public address (`https://auth.example.com`); required. Also used for photos and the member list |
 | `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Invitrr's client with the provider (`convier`); required |
 | `OIDC_SCOPES` | `openid profile email groups` — `email` is needed to create or attach an account |
-| `DASHBOARD_URL` | where you change your display name and photo (`https://dashboard.example.com`) |
+| `DASHBOARD_URL` | optional: where people change their display name and photo (`https://dashboard.example.com`), linked from the profile page; when absent, the link is hidden |
 | `IMMICH_URL`, `IMMICH_API_KEY` | shared photo albums; when absent, the feature is hidden |
 
 Deliberately not prefixed with `NEXT_PUBLIC_`: those variables are frozen at

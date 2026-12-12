@@ -18,7 +18,7 @@ services:
     # à côté du HTTPS servi par le proxy.
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.convier.rule=Host(`${CONVIER_HOST:-convier.limperiam.com}`)"
+      - "traefik.http.routers.convier.rule=Host(`${CONVIER_HOST:?set CONVIER_HOST, the host name Invitrr is served at}`)"
       - "traefik.http.routers.convier.entrypoints=websecure"
       - "traefik.http.routers.convier.tls=true"
       # Former address of the app, if it ever moved: routed here too, and the app
@@ -32,7 +32,7 @@ services:
       # Origine publique du site : liens montrés à l'organisateur et URL
       # inscrite dans le .ics. Dérivée du même hôte que la règle Traefik pour
       # que les deux ne puissent pas diverger.
-      SITE_URL: ${SITE_URL:-https://${CONVIER_HOST:-convier.limperiam.com}}
+      SITE_URL: ${SITE_URL:-https://${CONVIER_HOST:?set CONVIER_HOST, the host name Invitrr is served at}}
       # Fichier SQLite local, relatif à /app. Pointe vers libsql://… avec
       # DATABASE_AUTH_TOKEN pour déporter les données sur Turso.
       DATABASE_URL: ${DATABASE_URL:-file:./data/local.db}
@@ -40,14 +40,15 @@ services:
       # <APP_URL>/auth/callback and the post-logout redirect URI <APP_URL>/.
       # APP_URL derives from the same host as the Traefik rule. Who may sign
       # in is decided at the provider; being let in is enough to host an event.
-      APP_URL: ${APP_URL:-https://${CONVIER_HOST:-convier.limperiam.com}}
+      APP_URL: ${APP_URL:-https://${CONVIER_HOST:?set CONVIER_HOST, the host name Invitrr is served at}}
       FORMER_HOSTS: ${FORMER_HOST:-}
-      OIDC_ISSUER: ${OIDC_ISSUER:-https://auth.limperiam.com}
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-convier}
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?set OIDC_CLIENT_SECRET}
       OIDC_SCOPES: "openid profile email groups"
-      # Où l'on change son pseudo et sa photo, pour toutes les applications.
-      DASHBOARD_URL: ${DASHBOARD_URL:-https://dashboard.limperiam.com}
+      # Optional: where people change their display name and photo (a link on
+      # the profile page). Unset, the link is not shown.
+      DASHBOARD_URL: ${DASHBOARD_URL:-}
       IMMICH_URL: ${IMMICH_URL:-}
       IMMICH_API_KEY: ${IMMICH_API_KEY:-}
 
