@@ -8,6 +8,7 @@
 
 Your guests say whether they are coming, add it to their calendar in one click, and find their answer again from any device, without an account.
 
+[![Docker image](https://github.com/nathan71370/invitrr/actions/workflows/docker.yml/badge.svg)](https://github.com/nathan71370/invitrr/actions/workflows/docker.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-black)](LICENSE)
 
 <a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="40"></a>
@@ -29,6 +30,30 @@ Your guests say whether they are coming, add it to their calendar in one click, 
 | An event's page | Dark theme | On a phone |
 | --- | --- | --- |
 | ![An event's page: the answer in one press, the guest list and the number of people expected](docs/screenshots/event.png) | ![The list of events in the dark theme](docs/screenshots/home-dark.png) | ![The list of events on a phone, with the tab bar at the bottom](docs/screenshots/phone.png) |
+
+## Install
+
+All you need is Docker, and an **OpenID Connect provider** for sign-in
+(Authentik, Keycloak, Pocket ID, Authelia…). The image is prebuilt for
+`linux/amd64` and `linux/arm64`, and published as `ghcr.io/nathan71370/invitrr`:
+nothing to clone or build.
+
+```bash
+docker run -d --name invitrr -p 3000:3000 -v invitrr-data:/app/data \
+  -e APP_URL=http://localhost:3000 \
+  -e OIDC_ISSUER=https://auth.example.com \
+  -e OIDC_CLIENT_ID=convier \
+  -e OIDC_CLIENT_SECRET=... \
+  ghcr.io/nathan71370/invitrr:latest
+```
+
+Then open http://localhost:3000. Register at the provider the redirect URI
+`<APP_URL>/auth/callback` and the post-logout redirect URI `<APP_URL>/`. The
+variables are listed under [Deployment](#deployment); all the data lives in
+the `/app/data` volume.
+
+The [`compose.yaml`](compose.yaml) of this repository builds the image from
+source behind Traefik instead: see [Deploying on Komodo](#deploying-on-komodo).
 
 ## Getting started
 
