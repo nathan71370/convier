@@ -2,7 +2,7 @@
 
 <img src="public/icons/icon-192.png" width="96" alt="" />
 
-# Convier
+# Invitrr
 
 **Create an event, share a link.**
 
@@ -14,9 +14,29 @@ Your guests say whether they are coming, add it to their calendar in one click, 
 
 </div>
 
+![The list of upcoming events, each with the number of people coming, next to the form that creates one](docs/screenshots/home-light.png)
+
+## What it does
+
+- **An event in thirty seconds**: a title and a date; the place, a word for the guests, an end time and a reply deadline are optional.
+- **One link to share**: guests answer with one press (coming, maybe, not coming), say how many they bring, and can change their mind from any device.
+- **Who is coming, at a glance**: the number of people expected on every event, and the guest list with everyone's note.
+- **A conversation per event**: who brings what, at what time; with reactions.
+- **In the calendar**: an `.ics` file for Apple Calendar and Outlook, and a Google Calendar link.
+- **For the host**: edit the event, correct an answer on someone's behalf, attach a shared Immich photo album.
+- Light and dark themes, designed for phones, installable as an app. The interface is in French.
+
+| An event's page | Dark theme | On a phone |
+| --- | --- | --- |
+| ![An event's page: the answer in one press, the guest list and the number of people expected](docs/screenshots/event.png) | ![The list of events in the dark theme](docs/screenshots/home-dark.png) | ![The list of events on a phone, with the tab bar at the bottom](docs/screenshots/phone.png) |
+
 ## Getting started
 
-Convier delegates sign-in to an OpenID Connect provider, through the
+```bash
+git clone https://github.com/nathan71370/invitrr.git
+```
+
+Invitrr delegates sign-in to an OpenID Connect provider, through the
 [oidc-app-auth](https://github.com/nathan71370/oidc-app-auth) package. Locally,
 you therefore need to run the provider alongside it (see its README), declare
 the `convier` client there with the redirect address
@@ -39,6 +59,10 @@ npm install && npx next dev -p 3000
 Open `http://localhost:3000`. Without these variables, the server refuses to
 start and names the one that is missing.
 
+To look at the app without an identity provider, set `AUTH_MODE=none`: there
+is no sign-in and everyone is the same local person (`NO_AUTH_NAME` picks the
+name shown). It is refused in production unless `ALLOW_NO_AUTH=1` is set too.
+
 ```bash
 npm test        # unit tests (node --test)
 npm run build   # production build
@@ -48,17 +72,17 @@ npm run lint
 ## How it works
 
 Sign-in goes through OpenID Connect with the identity service shared by the
-whole domain: a single login for Convier, the dashboard and the other
+whole domain: a single login for Invitrr, the dashboard and the other
 applications. `src/proxy.ts` serves `/auth/login`, `/auth/callback` and
 `/auth/logout`, renews the session and sends anyone who has none to the
-sign-in page; Convier's session lives in its own encrypted cookie.
+sign-in page; Invitrr's session lives in its own encrypted cookie.
 An answer belongs to a person, not to a browser — you answer from your phone
 and correct it from your computer.
 
-**Access is managed in the SSO admin.** To open Convier to someone, give one
+**Access is managed in the SSO admin.** To open Invitrr to someone, give one
 of their groups the right to the `convier` application. Having that right is
 enough to answer invitations **and** to create them. It is the provider that
-turns away, on its own page, someone Convier is not open to.
+turns away, on its own page, someone Invitrr is not open to.
 
 A local account is tied to a person by the numeric identifier of their account
 in the SSO (the token's `sub`, stored in `users.auth_user_id`). The e-mail
@@ -67,7 +91,7 @@ has no identifier yet; an account already attached to someone else is never
 taken over this way.
 
 The display name and the photo belong to the SSO account and are changed on
-the dashboard; they then show up everywhere. Convier only keeps a cached copy
+the dashboard; they then show up everywhere. Invitrr only keeps a cached copy
 (`users.pseudo`, `users.avatar_path`), refreshed on every visit and every time
 an event is displayed. It is used to show someone who has left the application
 rather than make them vanish from a list.
@@ -92,7 +116,7 @@ The following are still served without a session: the `/api/health` probe,
 > shared cookie. Sign-in has since moved to OpenID Connect (see above); only
 > step 4, the photo upload, is still usable as is.
 
-Order matters: Convier cannot display photos that the service does not serve
+Order matters: Invitrr cannot display photos that the service does not serve
 yet.
 
 **1.** Redeploy the identity provider, then the dashboard. The first can now
@@ -100,14 +124,14 @@ store and serve profile photos, the second lets people change them.
 
 **2.** In the SSO admin, add the `convier` application to the catalogue and
 open it to the relevant groups. Without that right, everyone — except
-administrators — will see « Convier ne t'est pas encore ouvert » ("Convier is
+administrators — will see « Invitrr ne t'est pas encore ouvert » ("Invitrr is
 not open to you yet").
 
-**3.** In Convier's Komodo Stack, remove `AUTH_SECRET`,
+**3.** In Invitrr's Komodo Stack, remove `AUTH_SECRET`,
 `WHITELIST_HOST_FILE` and the `SMTP_*` variables, which are no longer needed,
 then redeploy.
 
-**4.** Upload the photos that Convier used to store itself to the service. The
+**4.** Upload the photos that Invitrr used to store itself to the service. The
 script reads the old columns, which stay in the database after the switch:
 
 ```bash
@@ -217,9 +241,10 @@ creating a second one.
 
 ## Installable application
 
-Convier installs on the home screen: "Install app" in Chrome, or Share → "Add
+Invitrr installs on the home screen: "Install app" in Chrome, or Share → "Add
 to Home Screen" in Safari. The manifest is `src/app/manifest.ts`, the icons
-are generated by `node scripts/generate-icons.mjs` from a single drawing.
+are rendered from a single drawing, `public/icons/icon.svg` (192, 512 and
+180 px; the maskable one with the glyph scaled to 0.8).
 
 The service worker (`public/sw.js`) is deliberately cautious: it only caches
 hashed build files and icons, **never a page or an API response**. All of them
@@ -229,7 +254,7 @@ list would be worse than an error. Without network, a « Pas de connexion »
 production, so as not to get in the way of hot reloading.
 
 To publish a version of the service worker that changes what it caches,
-increment `CACHE` (`convier-v1` → `v2`): the old cache is deleted on
+increment `CACHE` (`convier-v2` → `v3`): the old cache is deleted on
 activation.
 
 ## Time zones
@@ -292,7 +317,7 @@ with the redirect address `https://<CONVIER_HOST>/auth/callback` and the
 post-logout address `https://<CONVIER_HOST>/`. The other sign-in variables
 have default values that match production (`APP_URL` derived from
 `CONVIER_HOST`, provider `https://auth.example.com`, client `convier`).
-Convier reaches the provider through its public address only.
+Invitrr reaches the provider through its public address only.
 
 This host name feeds both the Traefik routing rule and `SITE_URL`, the public
 origin used for the links shown to the host and for the URL written into the
@@ -338,7 +363,7 @@ change.
 | `SITE_URL` | public origin used in shared links and the `.ics`; inferred from the request headers if absent |
 | `APP_URL` | public address of the application (origin, no path); required. Used for the sign-in redirect addresses |
 | `OIDC_ISSUER` | the OpenID Connect provider, at its public address (`https://auth.example.com`); required. Also used for photos and the member list |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Convier's client with the provider (`convier`); required |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Invitrr's client with the provider (`convier`); required |
 | `OIDC_SCOPES` | `openid profile email groups` — `email` is needed to create or attach an account |
 | `DASHBOARD_URL` | where you change your display name and photo (`https://dashboard.example.com`) |
 | `IMMICH_URL`, `IMMICH_API_KEY` | shared photo albums; when absent, the feature is hidden |
@@ -349,10 +374,10 @@ read on the server on every request, so the same image serves any host.
 
 ## Support
 
-Convier is free and stays that way. If it is useful to you, you can buy me a coffee.
+Invitrr is free and stays that way. If it is useful to you, you can buy me a coffee.
 
 <a href="https://buymeacoffee.com/AzRoDoRzA"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="48"></a>
 
 ## License
 
-[MIT](LICENSE), nathan71370 and Convier contributors.
+[MIT](LICENSE), nathan71370 and Invitrr contributors.
