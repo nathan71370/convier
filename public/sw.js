@@ -1,4 +1,4 @@
-// Service worker de Convier.
+// Service worker d'Invitrr.
 //
 // Prudent par construction : chaque page dépend de la session et montre des
 // réponses qui changent d'une minute à l'autre, donc aucune page ni aucune
@@ -6,7 +6,7 @@
 // celle d'un autre compte, serait pire qu'une erreur. Seuls les fichiers de
 // build hashés (immuables) et les icônes le sont ; une page hors-ligne sert
 // de secours aux navigations qui échouent.
-const CACHE = "convier-v1";
+const CACHE = "convier-v2";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/icon-512.png"];
 
