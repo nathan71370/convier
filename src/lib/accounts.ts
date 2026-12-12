@@ -16,7 +16,7 @@ export class AccountLinkError extends Error {}
  *
  * L'appariement se fait d'abord sur `authUserId`, qui est stable, et seulement
  * ensuite sur l'adresse. Ce second chemin ne sert qu'une fois par personne :
- * il rattache les comptes nés avant le SSO, du temps où Convier gérait ses
+ * il rattache les comptes nés avant le SSO, du temps où Invitrr gérait ses
  * propres connexions, pour que leurs réponses et leurs messages restent les
  * leurs. Une fois `auth_user_id` écrit, l'adresse n'est plus consultée — elle
  * peut donc changer dans le service sans rien détacher ici.
@@ -141,7 +141,7 @@ export async function syncMembers(accessToken: string | null): Promise<"ok" | "s
 
   for (const member of members) {
     const id = localId.get(member.userId);
-    // Pas de création ici : quelqu'un qui n'a jamais ouvert Convier n'a aucune
+    // Pas de création ici : quelqu'un qui n'a jamais ouvert Invitrr n'a aucune
     // réponse ni message à afficher, donc aucune ligne à porter.
     if (!id) continue;
     await db

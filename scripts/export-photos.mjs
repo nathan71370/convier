@@ -1,4 +1,4 @@
-// Exporte les photos que Convier stockait lui-même, avant que limperiam-auth
+// Exporte les photos qu'Invitrr stockait lui-même, avant que limperiam-auth
 // ne s'en charge pour tout le domaine. Sortie : un JSON
 // { "adresse@exemple.fr": "data:image/jpeg;base64,…" } sur la sortie standard,
 // à passer à `scripts/import-avatars.ts` côté service.
@@ -21,7 +21,7 @@ async function columns(table) {
 const photos = new Map();
 const isPhoto = (value) => typeof value === "string" && value.startsWith("data:image/");
 
-// 1. Les profils de l'époque où Convier avait ses propres comptes : la photo
+// 1. Les profils de l'époque où Invitrr avait ses propres comptes : la photo
 //    la plus délibérée, choisie sur la page de profil. Elle prime.
 if ((await columns("users")).has("photo")) {
   const rows = await db.execute("SELECT email, photo FROM users WHERE photo IS NOT NULL");

@@ -40,7 +40,7 @@ export async function listRsvps(eventId: string): Promise<RsvpView[]> {
     .orderBy(asc(rsvps.createdAt));
 
   // Resolved here, on the server: `photoUrl` reads OIDC_ISSUER, and the image
-  // is served by the provider, not by Convier.
+  // is served by the provider, not by Invitrr.
   return rows.map(({ avatarPath, ...row }) => ({
     ...row,
     name: row.name ?? "Sans nom",

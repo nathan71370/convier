@@ -185,7 +185,7 @@ export function ready(): Promise<void> {
       console.info("[migration] table events reconstruite sans admin_token");
     }
 
-    // Les comptes de l'époque où Convier gérait ses propres connexions portent
+    // Les comptes de l'époque où Invitrr gérait ses propres connexions portent
     // leur prénom dans l'ancienne colonne `name`. Sans ce report, ils
     // s'afficheraient « Sans nom » dans chaque liste jusqu'à leur première
     // connexion par le SSO — qui remplacera de toute façon ce cache par leur
